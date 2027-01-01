@@ -36,14 +36,17 @@ const Narration=(()=>{
     if(save.cranes[i])list.push('memory'+i);
     return list;
   }
-  // Only story passages and the sanctuary's guided breaths have a voice.
+  // Only story passages, bedtime and guided breaths have a voice.
   // The player and the portable build share this list.
   const bedtime={
     0:'drift0',49:'drift49',89:'drift89',131:'drift131',166:'drift166',
     213:'drift213',253:'drift253',271:'drift271',284:'menu9'
   };
   const ending=['menu14',24];
-  const clips=new Set(['rest0','rest1','rest2','rest3',...Object.values(bedtime),...ending.map(String)]);
+  const {names}=typeof module!=='undefined'?require('./looks.js'):DragonLooks;
+  const sleepy=name=>'sleep'+(names.includes(name)?name:'Dragon');
+  const clips=new Set(['rest0','rest1','rest2','rest3',...Object.values(bedtime),...ending.map(String),
+    ...names.map(sleepy),'sleepDragon','sleepHome']);
   dialogue.forEach((lines,i)=>{
     clips.add(String(i));
     clips.add('sky'+i);
@@ -54,6 +57,6 @@ const Narration=(()=>{
   function has(key){
     return clips.has(String(key))&&(!globalThis.spoken||Object.hasOwn(globalThis.spoken,key));
   }
-  return {dialogue,line,journal,bedtime,ending,has};
+  return {dialogue,line,journal,bedtime,sleepy,ending,has};
 })();
 if(typeof module!=='undefined')module.exports=Narration;

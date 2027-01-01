@@ -14,10 +14,11 @@ function SaveSlots(read,storage){
   }
   function put(key,value){
     if(storage){
-      try{storage.setItem(key,value);pending.delete(key);return}
+      try{storage.setItem(key,value);pending.delete(key);return true}
       catch{/* Keep this slot playable when the browser refuses writes. */}
     }
     pending.set(key,value);
+    return false;
   }
   function keyFor(i){
     if(!Number.isInteger(i)||i<0||i>=keys.length)throw new RangeError('Unknown save slot');

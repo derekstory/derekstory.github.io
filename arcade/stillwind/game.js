@@ -12,7 +12,7 @@ const Stillwind=(()=>{
   function persist(){
     save.radiance=Journey.radiance(save);
     save.breathTime=Math.min(300,Math.floor(sinceRest));
-    slots.persist();
+    return slots.persist();
   }
   const s={save,mode:'title',time:0,level:save.level,cam:{x:0,y:0},elapsed:0,
     get storageFailed(){return slots.failed}};
@@ -25,6 +25,7 @@ const Stillwind=(()=>{
   Dragon.tint=tint();
   let sinceRest=save.breathTime;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timer=null,warningUntil=0,launchFlight=null,fromMap=false;
   const brook=$('brook');
   let streamGain=null,streamLevel=0;
   brook.volume=0;
@@ -48,13 +49,13 @@ const Stillwind=(()=>{
     else if(q||!brook.paused)brook.volume=streamLevel;
     if(bells)bellTail=.35;
     else if(bellTail>0)bellTail-=dt;
-    const desired=q?(q.volume??(Breath.active(q)?.56:.78)):1;
+    const desired=s.den?s.den.volume:q?(q.volume??(Breath.active(q)?.56:.78)):1;
     const target=bells||bellTail>0?0:q?.paused?Math.min(.26,desired):desired;
     fade=fade>target?Math.max(target,fade-dt/.65):Math.min(target,fade+dt/1.6);
     score.update(dt,scoreLevel());
   }
   function musicState(){
-    score.resume(unlocked&&!sceneHold);
+    score.resume(unlocked&&!sceneHold&&s.den?.volume!==0);
     if(s.quiet?.paused)score.holdVoice(true);
     nature();
     $('music').firstElementChild.firstElementChild.setAttribute('href',save.mute?'#muted':'#sound');
@@ -119,7 +120,7 @@ const Stillwind=(()=>{
       $('painting').hidden=!(name==='menu'&&menuOrigin==='title');
     }
     if(name==='title'){
-      $('begin').querySelector('span').textContent=save.finished?'Replay story':save.index||save.level?'Continue flight':'Begin flight';
+      $('begin').querySelector('span').textContent=save.finished?'Replay story':save.bookmark||save.index||save.level?'Continue flight':'Begin flight';
       const label='Slot '+(slots.active+1)+(save.dragon?' · '+save.dragon.name:'');
       $('slotName').textContent=label;
       $('saveSlots').title='Save slots · '+label;
@@ -133,6 +134,53 @@ const Stillwind=(()=>{
   }
   const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
   const action=(id,label,primary=false,mark='')=>'<button data-act="'+id+'" class="'+(primary?'primary':'simple')+'">'+(mark?icon(mark):'')+label+(primary?icon('arrow'):'')+'</button>';
+  function savePlace(){
+    if(s.player&&s.level===save.level&&s.idx===save.index&&!save.finished&&!s.free){
+      save.bookmark=Bedtime.bookmark(s,line);
+    }
+    return persist();
+  }
+  function sleep(){
+    timer=null;
+    const flight=['play','talk','intro','crossing'].includes(s.mode)||s.mode==='menu'&&menuOrigin==='play';
+    const visiting=flight||s.mode==='quiet'&&quietOrigin==='play'||s.mode==='studio'&&menuOrigin==='play'&&s.world;
+    const saved=visiting?savePlace():persist();
+    const name=save.dragon?.name||'little dragon';
+    s.den=Den.begin(renderer,s,flight,reduced);
+    s.den.volume=fade;
+    s.quiet=previous=null;sceneHold=false;
+    breeze();mode('den');score.stopWarning();
+    $('game').classList.remove('unfold');
+    $('tools').hidden=$('drowsy').hidden=true;
+    $('den').querySelector('h2').textContent='Good night, '+name+'.';
+    $('den').querySelector('p').textContent=saved?
+      'Progress saved. You can turn off the game now.':
+      'This browser couldn’t save your progress. Your latest changes may be lost.';
+    $('den').hidden=false;
+    canvas.ariaLabel=name+' asleep in the moonlit den';
+  }
+  function checkTimer(){
+    if(!timer)return;
+    const now=Date.now(),cue=timer.check(now,!document.hidden);
+    if(cue==='sleep'){sleep();return}
+    if(cue==='warn'){
+      const name=save.dragon?.name||'Your dragon',onTime=timer.end-now>=110000;
+      $('drowsy').querySelector('span').textContent=name+' is getting sleepy. '+
+        (onTime?'In two minutes, the moon will light the way home.':'The moon will soon light the way home.');
+      $('drowsy').classList.add('visible');
+      warningUntil=now+10500;
+      score.warn(Narration.sleepy(name),onTime);
+    }else if(warningUntil&&now>=warningUntil){
+      warningUntil=0;$('drowsy').classList.remove('visible');score.stopWarning();
+    }
+  }
+  function denFrame(dt){
+    const q=s.den;
+    q.time+=dt;
+    Den.draw(renderer,q);
+    q.volume=Math.min(q.volume,1-Breath.ease(clamp(q.time/8)));
+    if(q.time>=8&&!q.silent){q.silent=true;score.resume(false);brook.pause()}
+  }
   // A rest owns its own scene, leaving the flight and its current goal intact.
   let quietOrigin='title',quietCode='',wind=null;
   const charms={
@@ -386,7 +434,9 @@ const Stillwind=(()=>{
     if(i===slots.active){
       mode(menuOrigin);
     }else{
-      if(menuOrigin==='play')persist();
+      if(menuOrigin==='play'){
+        if(timer)savePlace();else persist();
+      }
       slots.select(i);resetForSlot();
     }
     if(!slots.occupied(save))begin();
@@ -398,9 +448,17 @@ const Stillwind=(()=>{
     const panel=$('sheet');
     panel.classList.toggle('wide',page==='map');
     panel.classList.toggle('slotPanel',page==='slots'||page==='erase');
+    panel.classList.toggle('timerPanel',page==='timer');
     if(page!=='erase')eraseTarget=null;
     let html='',records;
-    if(page==='slots'){
+    if(page==='timer'){
+      html='<div class="eyebrow">For parents</div><h2 id="timerTitle">Flight timer</h2>'+
+        '<p class="timerNote"></p>'+
+        '<div class="durations" role="radiogroup" aria-labelledby="timerTitle">'+
+        Bedtime.minutes.map(n=>'<label><input type="radio" name="minutes" value="'+n+'" '+(!n?'checked':'')+'>'+
+          '<span>'+(n?n+' minutes':'No timer')+'</span></label>').join('')+'</div>'+
+        action('launch','Take flight',true)+action('close','Back');
+    }else if(page==='slots'){
       records=slots.list();
       html='<div class="eyebrow">Stillwind</div><h2>Save slots</h2>'+
         '<p class="small">Choose a slot. Each journey saves separately.</p>'+
@@ -473,6 +531,12 @@ const Stillwind=(()=>{
         action('close',menuOrigin==='play'?'Resume':'Back')+'</div>';
     }
     panel.innerHTML='<div class="panel">'+html+'</div>';
+    if(page==='timer'){
+      panel.style.setProperty('--den','url("'+art.den.src+'")');
+      panel.querySelector('.timerNote').textContent='When time is up, '+save.dragon.name+
+        ' will fall asleep in the den. '+(s.storageFailed?'This browser can’t save your progress.':'Your place will be saved automatically.');
+      panel.querySelector('input:checked').focus({preventScroll:true});
+    }
     panel.querySelectorAll('[data-art]').forEach(b=>b.parentNode.style.setProperty('--view','url("'+art[b.dataset.art].src+'")'));
     panel.querySelectorAll('.slotPick').forEach((b,i)=>{
       const record=records[i];
@@ -484,14 +548,31 @@ const Stillwind=(()=>{
   }
   function begin(){
     if(!save.dragon){studio(begin);return}
-    if(save.finished){
-      Object.assign(save,{level:0,index:0,lights:0,finished:false});persist();
-    }
-    enter(save.level,false,save.index);
+    offerTimer(()=>{
+      if(save.finished){
+        Object.assign(save,{level:0,index:0,lights:0,finished:false,bookmark:null});persist();
+      }
+      enter(save.level,false,save.index);
+    },false);
+  }
+  function offerTimer(launch,map){
+    if(timer||map&&menuOrigin==='play'){launch();return}
+    launchFlight=launch;fromMap=map;
+    if(s.mode==='studio')mode('title');
+    menu('timer');
   }
   function handle(what){
+    if(what==='launch'&&launchFlight){
+      const launch=launchFlight;launchFlight=null;
+      timer=Bedtime.timer(Number($('sheet').querySelector('input:checked').value),Date.now());
+      if(timer)setTimeout(checkTimer,Math.max(0,timer.end-Date.now()));
+      launch();return;
+    }
     if(what==='close'){
-      if(menuPage==='erase'&&s.mode==='menu')menu('slots');
+      if(menuPage==='timer'&&s.mode==='menu'){
+        launchFlight=null;
+        if(fromMap)menu('map');else mode('title');
+      }else if(menuPage==='erase'&&s.mode==='menu')menu('slots');
       else if(menuPage==='slots'&&s.mode==='menu'&&menuOrigin==='play')menu('pause');
       else mode(menuOrigin);
     }
@@ -507,7 +588,10 @@ const Stillwind=(()=>{
       if(i===slots.active)resetForSlot();
       menu('slots');
     }
-    else if(what==='title')mode('title');
+    else if(what==='title'){
+      if(timer&&s.mode==='menu'&&menuOrigin==='play')savePlace();
+      mode('title');
+    }
     else if(what==='garden')openQuiet(null);
     else if(what==='peace'||what==='drift')openLullaby(what);
     else if(what==='explore'){mapRegion=Math.floor(save.level/3);menu('map')}
@@ -515,6 +599,7 @@ const Stillwind=(()=>{
     else if(what==='dragon')studio();
     else if(what==='voice'){
       save.voice=!save.voice;persist();menu('pause');
+      if(!save.voice)score.stopWarning();
     }else if(what.startsWith('listen')){
       enableVoice();score.read(...Narration.journal(+what.slice(6),save));
     }
@@ -530,7 +615,7 @@ const Stillwind=(()=>{
       if(s.event)s.event.help=save.gentle?Math.max(s.event.help,3):Math.min(4,s.event.errors);
       menu('pause');
     }else if(what==='confirm'){
-      if(s.level===save.level&&!save.finished){save.index=0;save.lights=0;persist()}
+      if(s.level===save.level&&!save.finished){save.index=0;save.lights=0;save.bookmark=null;persist()}
       enter(s.level,false,0);
     }else if(what.startsWith('region')){mapRegion=Number(what.slice(6));menu('map')}
     else if(what.startsWith('trail')){
@@ -541,7 +626,11 @@ const Stillwind=(()=>{
       }
     }else if(what.startsWith('free')||what.startsWith('fly')){
       const free=what.startsWith('free'),level=Number(what.slice(free?4:3));
-      if(level<=save.open)enter(level,free,!free&&level===save.level&&!save.finished?save.index:0);
+      if(level<=save.open){
+        if(timer&&menuOrigin==='play')savePlace();
+        const launch=()=>offerTimer(()=>enter(level,free,!free&&level===save.level&&!save.finished?save.index:0),true);
+        if(!save.dragon)studio(launch);else launch();
+      }
 
     }else if(what==='again')enter(s.level,true,0);
   }
@@ -557,16 +646,22 @@ const Stillwind=(()=>{
     const {x,y}=s.world.targets[idx-1]?.exit||{x:s.world.region.start[0],y:s.world.region.start[1]};
     s.player=new Dragon(x,y);s.cam={x:x+Math.min(renderer.W*.106,Math.max(-54,renderer.W*.5-494)),y};
     renderer.reset();cueText='';$('cue').textContent='';encounter();
-    if(!free&&save.level===level&&save.lights&&s.event?.g.nodes){
+    const spot=!free&&save.level===level&&save.index===idx?save.bookmark:null;
+    if(spot){
+      s.player=new Dragon(clamp(spot.x,135,s.world.width-135),clamp(spot.y,145,1880));
+      s.cam={x:s.player.x+renderer.W*.096,y:s.player.y};
+      Bedtime.restore(s.event,spot);
+    }else if(!free&&save.level===level&&save.lights&&s.event?.g.nodes){
       s.event.n=save.lights;s.event.phase='run';
       s.event.aim=s.event.g.nodes[save.lights];
       const last=s.event.g.nodes[save.lights-1];
       s.player=new Dragon(last.x,last.y);s.cam={x:last.x+renderer.W*.106,y:last.y};
     }
     $('chapterName').textContent=(free?'':number(level)+'　')+skies[level].name;
-    announce(free?(save.cranes[level]?'The whole sky is yours.':'Be still. Blue sparks lead to a hidden crane.'):idx?'The wind remembers where you were.':skies[level].opening,8.5);
+    announce(free?(save.cranes[level]?'The whole sky is yours.':'Be still. Blue sparks lead to a hidden crane.'):idx||spot?'The wind remembers where you were.':skies[level].opening,8.5);
     if(joining){captionUntil=0;return}
-    if(!idx&&!free){captionUntil=0;intro()}else mode('play');
+    if(spot?.line!==undefined&&s.world.targets[idx].kind==='visit')talk(spot.line);
+    else if(!idx&&!free&&!spot){captionUntil=0;intro()}else mode('play');
     fadeIn();
   }
   const scene=$('scene');
@@ -574,6 +669,7 @@ const Stillwind=(()=>{
   function studio(launch){
     score.hush();
     const back=s.mode;
+    if(back==='title')menuOrigin='title';
     mode('studio');
     Studio.open(save.dragon,profile=>{
       if(profile){
@@ -612,10 +708,10 @@ const Stillwind=(()=>{
     if(you)c.drawImage(Dragon.portrait(save.dragon),0,54,355,188);
     else Passage.actor(c,page.actor,178,300,295);
   }
-  function talk(){
+  function talk(start=0){
     s.memoryUntil=captionUntil=0;
     s.player.vx=s.player.vy=0;s.player.face=1;s.trick=s.landed=null;
-    mode('talk');line=0;speak();
+    mode('talk');line=Math.min(start,s.world.region.lines.length-1);speak();
   }
   function pageAction(action){
     if(s.mode==='talk'){
@@ -681,7 +777,7 @@ const Stillwind=(()=>{
     save.open=Math.max(save.open,Math.min(skies.length-1,s.level+1));
     if(s.level===save.level&&!save.finished){
       if(end)save.finished=true;else save.level++;
-      save.index=0;save.lights=0;
+      save.index=0;save.lights=0;save.bookmark=null;
     }
     persist();
     const page=skies[s.level];
@@ -704,6 +800,7 @@ const Stillwind=(()=>{
   }
   function checkpoint(){
     if(s.level===save.level&&!save.finished&&!s.free){
+      save.bookmark=null;
       save.index=s.idx;
       save.lights=s.event?.g.nodes?s.event.n:0;
       persist();
@@ -955,8 +1052,10 @@ const Stillwind=(()=>{
   }
   function frame(now){
     const dt=Math.min(.07,(now-prev)/1000)||0;prev=now;wall+=dt;
+    checkTimer();
     Dragon.radiance+=(save.radiance-Dragon.radiance)*(1-Math.exp(-dt*2));
-    if(s.mode==='quiet')quietFrame(document.hidden?0:dt);
+    if(s.mode==='den')denFrame(dt);
+    else if(s.mode==='quiet')quietFrame(document.hidden?0:dt);
     else if(s.mode==='studio')Studio.draw(renderer,wall);
     else if(s.mode==='title'||(s.mode==='menu'&&menuOrigin==='title')){
       renderer.title(wall,false);
@@ -997,11 +1096,16 @@ const Stillwind=(()=>{
   }
   $('readAloud').onclick=()=>{readStory();$('readAloud').blur()};
   function keydown(e){
-    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    if(s.den||e.metaKey||e.ctrlKey||e.altKey)return;
     listen();
     const k=e.code;
     if(k==='KeyV'&&!e.repeat&&!$('readAloud').hidden&&!e.target.closest?.('input,select')){readStory();return}
     if(s.mode==='studio'){if(k==='Escape')Studio.cancel();return}
+    if(s.mode==='menu'&&menuPage==='timer'){
+      if(k==='Escape')handle('close');
+      if(k==='Enter'&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();handle('launch')}
+      return;
+    }
     if(k==='Tab')return;
     if((k==='Enter'||k==='Space')&&document.activeElement?.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return;
     if(['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
@@ -1049,6 +1153,7 @@ const Stillwind=(()=>{
     keys.delete(e.code);
   });
   document.addEventListener('pointerdown',e=>{
+    if(s.den)return;
     listen();
     if(e.pointerType==='touch'||e.pointerType==='pen')touch=true;
     if(s.quiet){quietPointer(e);return}
@@ -1115,6 +1220,8 @@ const Stillwind=(()=>{
     clearControls();
   });
   document.addEventListener('visibilitychange',()=>{
+    checkTimer();
+    if(timer&&document.hidden&&s.mode==='play')savePlace();
     if(document.hidden&&s.mode==='play')menu('pause');
     // Hidden tabs already receive zero time in quietFrame. Keep the player's
     // pause choice intact, including during the unguided breathing loop.

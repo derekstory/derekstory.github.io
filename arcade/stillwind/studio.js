@@ -46,7 +46,7 @@ const Studio=(()=>{
       row('color','Color',colors)+row('mark','Pattern',marks)+
       row('silk','Silk',silks)+row('tail','Tail',tails)+
       '<div class="naming"><label for="chosenName">Name</label><select id="chosenName" aria-label="Choose a name">'+names.map(n=>'<option>'+n+'</option>').join('')+'</select></div>'+
-      '<button type="submit" class="primary">'+(first?'Take flight':'Save changes')+'<svg><use href="#arrow"/></svg></button></form>';
+      '<button type="submit" class="primary">'+(first?'Next':'Save changes')+'<svg><use href="#arrow"/></svg></button></form>';
     types.forEach((type,i)=>get('look'+i).src=art[type[1]].src);
     get('chosenName').onchange=e=>{draft.name=e.target.value;named=true;refresh()};
     get('cancelDragon').onclick=cancel;

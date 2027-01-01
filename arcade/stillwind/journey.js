@@ -2,6 +2,7 @@
 // after the previous one ends, including the space its moving objects need.
 const Journey=(()=>{
   const looks=typeof module!=='undefined'?require('./looks.js'):DragonLooks;
+  const bedtime=typeof module!=='undefined'?require('./bedtime.js'):Bedtime;
   const figures=typeof module!=='undefined'?require('./figures.js'):Figures;
   const book=typeof module!=='undefined'?require('./story.js'):Story;
   const regions=['The valley','The inland sea','The high pass','The river towns','Beyond the shore','The lost light','Above the moon','The way home'];
@@ -199,6 +200,7 @@ const Journey=(()=>{
       }:looks.profile(dragon);
     }
     return {version:2,route:4,open:Math.max(maxOpen,level),level,index,wins,cranes,
+      bookmark:!legacy&&!extended&&!raw.finished?bedtime.read(raw.bookmark,level,index):null,
       radiance:Number.isFinite(raw.radiance)?Math.max(0,Math.min(1,raw.radiance)):0,
       perfect:flags('perfect'),mute:!!raw.mute,finished:!extended&&!!raw.finished,
       voice:raw.voice!==false,dragon:profile,breathTime:cap(raw.breathTime,300),

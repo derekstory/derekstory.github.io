@@ -3,7 +3,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const TAU=2*Math.PI;
 const art={};
 for(const name of ['gifts','friends','bloom','ember','bloomRest','emberRest','cover','head','isles',...Journey.skies.map(s=>s.art),'relics','peaks','farewell',
-  'sunrise','moonrise','haven','sakura','nestlings','dreaming','voyage','horizon','storm']){
+  'sunrise','moonrise','haven','sakura','nestlings','dreaming','voyage','horizon','storm','den']){
   const pic=new Image();
   pic.src=window.paintings?.[name]||('art/'+name+'.webp');
   art[name]=pic;

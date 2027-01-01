@@ -18,7 +18,7 @@ const Radiance=(()=>{
     c.quadraticCurveTo(x,y,x-r,y);c.quadraticCurveTo(x,y,x,y-1.6*r);
     c.fillStyle='#ffffed';c.fill();
   }
-  function behind(c,joints,t,light,crest,tint){
+  function behind(c,joints,t,light,crest,tint,tuck=0){
     if(light<=0)return;
     c.save();
     // The first leaves kindle a colored glow at the head. It spreads
@@ -55,8 +55,8 @@ const Radiance=(()=>{
     const fins=rise(light,.22,.75);
     if(fins){
       c.save();place(c,joints[15]);c.translate(0,-12);
-      c.rotate(-.19+.045*sin(t*1.35));
-      c.scale(.22+.78*fins,.15+.85*fins);c.globalAlpha*=Math.min(1,2*fins);
+      c.rotate(-.19+.045*sin(t*1.35)-.77*tuck);
+      c.scale(.22+.78*fins,(.15+.85*fins)*(1-.25*tuck));c.globalAlpha*=Math.min(1,2*fins);
       for(let i=0;i<6;i++){
         c.save();c.rotate(-.56+i*.208+.025*sin(t*1.4+i*.7));
         const length=[96,137,162,143,116,90][i]*(1+.1*rise(light,.78,1));

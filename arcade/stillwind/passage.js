@@ -105,6 +105,7 @@ const Passage=(()=>{
     const unit=mix(last.u,dest.u);c.scale(unit,unit);
     p.face=f<.5?old.face:target.face;
     p.perch=mix(old.perch,target.perch);
+    p.tuck=mix(old.tuck||0,target.tuck||0);
     p.swim=mix(old.swim||0,target.swim||0);
     p.wave=mix(old.wave,target.wave);
     for(let j=0;j<p.joints.length;j++){
@@ -120,7 +121,7 @@ const Passage=(()=>{
       v.star(340-a*925,118*sin(i*71)+65*sin(i+a*7),3+i%6,i%3?'#ffedbe':'#bcfbff');
     }
     c.globalAlpha=1;
-    p.draw(c,asleep&&f>.62?art.dreaming:art.head,t,tint);
+    p.draw(c,asleep&&f>.62?art.dreaming:art.head,target.tuck?t*mix(1,.12):t,tint);
     c.globalAlpha=asleep?1-f:last.garden?f:1;
     v.companions(p,last.save,t);
     c.restore();

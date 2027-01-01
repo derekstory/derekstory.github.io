@@ -139,6 +139,7 @@ class Dragon {
       const p=joints[i];
       c.save();c.translate(p.x,p.y);c.rotate(p.a);
       c.scale(rear?-.88:1,p.side);
+      if(this.tuck)c.rotate(-.45*this.tuck);
       c.translate(far?8:0,7);
       c.rotate((rear?-.18:.18)+sin(time*3+i)*.16+(this.swim||0)*(rear?-.27:.42));
       if(far)c.globalAlpha=.85;
@@ -164,7 +165,7 @@ class Dragon {
     }
     c.save();
     c.lineJoin='round';c.lineCap='round';
-    Radiance.behind(c,joints,time,light,crest,tint);
+    Radiance.behind(c,joints,time,light,crest,tint,this.tuck);
     // Tail plumage
     const tip=joints[55];
     c.save();c.translate(tip.x,tip.y);c.rotate(tip.a);
