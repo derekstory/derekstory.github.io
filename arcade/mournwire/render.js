@@ -223,9 +223,6 @@ const Lantern = (() => {
             base.post(px,0,pz,.05,ceiling+.6,k?brass:iron,0,6);
             base.post(px,.39,pz,.059,.033,accent,5);
           }
-        }else if(!stained&&!panel&&rand()<.32){
-          for(let row=0;row<3;row++)for(let k=-3;k<=3;k++)
-            base.panel(cx+cos(a)*k*.10-X*.006,.24+row*.07,cz+sin(a)*k*.10-Z*.006,.033,.016,a,5,rand()>.35?accent:iron);
         }
         if(rand()<.25)light(cx-X*.065,.53,cz-Z*.065);
         for(let k of [-.5,.5]){
@@ -349,16 +346,24 @@ const Lantern = (() => {
         solid.post(x,.426,z,.078,.008,brass);
         // Receiver, curved mouthpieces and coil.
         const angle=Exchange.heading(p,{x,z}),s=sin(angle),u=cos(angle);
-        const face=(k,v)=>[x+u*k-s*(.121-v*.04),.316+v*.114,z+s*k+u*(.121-v*.04)];
+        // Set the entire sloped dial proud of the widest brass collar.
+        const face=(k,v,inset=0)=>{
+          const depth=.151-v*.046-inset;
+          return [x+u*k-s*depth,.316+v*.114,z+s*k+u*depth];
+        };
+        for(const k of [-.061,.061]){
+          solid.quad(face(k,1),face(k,1,.075),face(k,0,.075),face(k,0),0,black);
+        }
+        for(const v of [0,1]){
+          solid.quad(face(-.061,v),face(.061,v),face(.061,v,.075),face(-.061,v,.075),0,black);
+        }
         solid.quad(face(-.061,1),face(.061,1),face(.061,0),face(-.061,0),9,[1,1,1]);
-        const foot=(k,v)=>[x+u*k-s*(.103-v*.03),.263+v*.062,z+s*k+u*(.103-v*.03)];
-        solid.quad(foot(-.052,1),foot(.052,1),foot(.052,0),foot(-.052,0),1,[.54,.43,.28]);
         const pt=(k,y)=>[x+u*k,y,z+s*k];
-        solid.wire(pt(-.096,.493),pt(.096,.493),.018,mul(c,.78),0);
+        solid.wire(pt(-.096,.493),pt(.096,.493),.018,black);
         solid.wire(pt(-.081,.508),pt(.081,.508),.003,c,5);
         for(let k of [-.096,.096]){
-          solid.post(x+u*k,.435,z+s*k,.044,.071,mul(c,.9),0,12,.025);
-          solid.post(x+u*k,.435,z+s*k,.045,.012,brass,0,12);
+          solid.post(x+u*k,.435,z+s*k,.044,.071,[.63,.49,.37],1,12,.025);
+          solid.post(x+u*k,.435,z+s*k,.045,.012,black,0,12);
           solid.post(x+u*k,.454,z+s*k,.042,.005,c,5,12);
         }
         solid.wire(pt(-.11,.47),pt(-.14,.19),.007,black);
