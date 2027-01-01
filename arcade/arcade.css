@@ -73,7 +73,7 @@ nav {
   --edge: #8a1e1b;
   --crop: 75%;
 }
-.stillwind {
+.koyarune {
   --shade: #060f24;
   --accent: #87e5ff;
   --glow: #589fff14;
@@ -137,12 +137,12 @@ nav {
   transform: rotate(-3deg);
   filter: sepia(.28);
 }
-.stillwind .title {
+.koyarune .title {
   font: 400 min(11.5cqw, 6.9svh)/1.08 Baskerville, "Times New Roman", serif;
   text-transform: uppercase;
   letter-spacing: .045em;
 }
-.stillwind .title img { width: 7%; height: auto; margin-bottom: 4px }
+.koyarune .title img { width: 7%; height: auto; margin-bottom: 4px }
 .subtitle {
   color: #ffe2a7;
   font: 500 clamp(11px, 2.4cqw, 14px)/1.4 Georgia, "Times New Roman", serif;
@@ -205,7 +205,7 @@ p svg { width: 17px; color: #c3b6e4 }
   .genre { top: 15px; left: 15px; padding: 6px 9px; gap: 7px; font-size: 9px }
   .genre svg { width: 14px }
   .yoribane .title img { width: min(62%, 216px) }
-  .stillwind .title { font-size: min(11cqw, 44px) }
+  .koyarune .title { font-size: min(11cqw, 44px) }
   .subtitle { margin-top: 4px; font-size: 10px }
   .play { height: 40px; margin-top: 18px; width: 130px; font-size: 14px }
   p { font-size: 12px; margin-top: 24px }
@@ -220,8 +220,8 @@ p svg { width: 17px; color: #c3b6e4 }
   .genre { top: 11px; left: 11px; padding: 5px 7px; font-size: 9px; gap: 6px }
   .genre svg { width: 12px }
   .yoribane .title img { width: min(61%, 43svh) }
-  .stillwind .title { font-size: min(10cqw, 8svh) }
-  .stillwind .title img { display: none }
+  .koyarune .title { font-size: min(10cqw, 8svh) }
+  .koyarune .title img { display: none }
   .subtitle { margin-top: 4px; font-size: 9px }
   .play { width: 110px; height: 32px; margin-top: 11px; font-size: 12px }
   p { margin: 11px 0 0; font-size: 11px }

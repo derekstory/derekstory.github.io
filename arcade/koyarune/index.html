@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#091933">
+  <title>Koyarune · A Leaf for Nao</title>
+  <meta name="description" content="Fly through 24 skies as a dragon carrying a golden leaf to Nao. A quiet adventure with piano music and AI narration.">
+  <link rel="icon" href="ginkgo.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../back.css?v=2">
+</head>
+<body>
+  <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="leafSpirit" viewBox="0 0 24 24"><path d="M4 18Q-1 6 20 3Q23 23 4 18ZM2 22l13-13M8 16h6M11 13V9"/></symbol>
+      <symbol id="lotus" viewBox="0 0 32 32"><path d="M16 25C8 19 10 11 16 4c6 7 8 15 0 21ZM16 25C9 26 3 22 2 12c4 0 7 1 9 3m5 10c7 1 13-3 14-13-4 0-7 1-9 3M6 10l.4-3 4 3m15.6 0-.4-3-4 3M3 26q4 3 9 1m17-1q-4 3-9 1"/></symbol>
+      <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+      <symbol id="moon" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11A8 8 0 0 1 10 3Z"/></symbol>
+      <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 6v12M16 6v12"/></symbol>
+      <symbol id="arrow" viewBox="0 0 32 18"><path d="M1 9h29M23 3l7 6-7 6"/></symbol>
+      <symbol id="book" viewBox="0 0 24 24"><path d="M12 7Q7 3 2 5v13q5-2 10 1 5-3 10-1V5q-5-2-10 2v12"/></symbol>
+      <symbol id="slots" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+      <symbol id="erase" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+      <symbol id="phones" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14q0-2 4-2v8q-4 0-4-2zM21 14q0-2-4-2v8q4 0 4-2z"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+      <symbol id="loop" viewBox="0 0 32 32"><path d="M2 26C27 26 30 5 17 5S5 26 29 26m-5-5 5 5-5 4"/></symbol>
+      <symbol id="rise" viewBox="0 0 32 32"><path d="M2 24C8 24 9 6 16 6s8 18 14 18m-2-6 2 6-6 1"/></symbol>
+      <symbol id="dive" viewBox="0 0 32 32"><path d="M2 8C8 8 9 26 16 26S24 8 30 8m-2 6 2-6-6-1"/></symbol>
+      <symbol id="map" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/></symbol>
+    </defs>
+  </svg>
+  <main id="game">
+    <div id="painting"></div>
+    <canvas id="sky" aria-label="The sky of Koyarune"></canvas>
+    <header id="tools">
+      <button class="circle" id="daylight" aria-label="See sunrise" hidden><svg><use href="#sun"/></svg></button>
+      <button id="readAloud" class="circle" aria-label="Replay story" title="Replay story (V)" hidden><svg><use href="#phones"/></svg></button>
+      <button id="music" class="circle" aria-label="Mute sound" title="Mute sound (M)"><svg><use href="#sound"/></svg></button>
+      <button id="full" class="circle" aria-label="Enter fullscreen" title="Fullscreen (F)"><svg><use href="#expand"/></svg></button>
+      <button id="stop" class="circle" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#pause"/></svg></button>
+    </header>
+    <section id="title">
+      <a class="to-arcade" href="../" onkeydown="event.stopPropagation()"><span aria-hidden="true">←</span> Arcade</a>
+      <button id="saveSlots" aria-controls="sheet">
+        <svg aria-hidden="true"><use href="#slots"/></svg>
+        <span>Save slots<small id="slotName"></small></span>
+        <svg aria-hidden="true" viewBox="0 0 12 8"><path d="m1 1 5 5 5-5"/></svg>
+      </button>
+      <div class="wordmark">
+        <div class="crest"><span></span><img src="ginkgo.svg" alt=""><span></span></div>
+        <h1>Koyarune</h1>
+        <div class="subtitle">A Leaf for Nao</div>
+        <div class="titleActions">
+          <button class="primary" id="begin"><span>Begin flight</span><svg><use href="#arrow"/></svg></button>
+          <div class="nestLinks">
+            <button class="simple" id="garden"><svg><use href="#lotus"/></svg>Sanctuary</button>
+            <button class="simple" id="slow"><svg><use href="#moon"/></svg>Quiet journeys</button>
+          </div>
+          <div class="links">
+            <button class="simple" id="editDragon"><svg><use href="#leafSpirit"/></svg>My dragon</button>
+            <button class="simple" id="guide"><svg><use href="#book"/></svg>Flight guide</button>
+            <button class="simple" id="roam"><svg><use href="#map"/></svg>Sky map</button>
+          </div>
+        </div>
+      </div>
+      <div class="note"><svg><use href="#phones"/></svg>Headphones recommended · AI narration</div>
+    </section>
+    <section id="hud" hidden>
+      <div id="chapter"><div id="chapterName"></div><div id="task" aria-live="polite"></div></div>
+      <div id="count"><img src="ginkgo.svg" alt="Leaves"><span></span></div>
+      <button id="breatheHere" class="circle" aria-label="Breathe here" title="Breathe here (H)"><svg><use href="#lotus"/></svg><span>Breathe</span></button>
+      <div id="track"><i></i></div>
+      <div id="special"></div>
+      <div id="cue"></div>
+      <div id="caption" aria-live="polite"></div>
+      <div id="keys"></div>
+      <nav id="touch" hidden>
+        <button data-move="rise" aria-label="Sky vault"><svg><use href="#rise"/></svg>Vault</button>
+        <button data-move="loop" aria-label="Moon loop"><svg><use href="#loop"/></svg>Loop</button>
+        <button data-move="dive" aria-label="River dive"><svg><use href="#dive"/></svg>Dive</button>
+      </nav>
+    </section>
+    <section id="retreat" aria-label="A quiet moment" hidden>
+      <button id="leaveCalm"><svg><use href="#arrow"/></svg><span>Back</span></button>
+      <div id="calmTitle" class="eyebrow"></div>
+      <div id="spots"></div>
+      <div id="calmFoot">
+        <div id="buds" hidden><svg><use href="#lotus"/></svg><svg><use href="#lotus"/></svg><svg><use href="#lotus"/></svg></div>
+        <p id="breathWords" aria-live="polite"></p>
+        <p id="softHint"></p>
+        <div id="calmActions"></div>
+      </div>
+    </section>
+    <section id="studio" hidden aria-label="Create your dragon"></section>
+    <section id="scene" hidden aria-label="Flight story"></section>
+    <section id="sheet" hidden></section>
+    <section id="tale" hidden></section>
+    <div id="drowsy" role="status"><svg aria-hidden="true"><use href="#moon"/></svg><span></span></div>
+    <section id="den" hidden aria-label="The dragon’s den" role="status">
+      <h2></h2>
+      <p></p>
+    </section>
+    <div id="fade" aria-hidden="true"></div>
+  </main>
+  <audio id="brook" src="music/Brook.mp3" preload="auto" loop></audio>
+  <audio id="score" src="music/Koyarune.mp3" preload="auto"></audio>
+  <script src="story.js"></script>
+  <script src="celestial.js"></script>
+  <script src="figures.js"></script>
+  <script src="looks.js"></script>
+  <script src="bedtime.js"></script>
+  <script src="journey.js"></script>
+  <script src="saves.js"></script>
+  <script src="wonders.js"></script>
+  <script src="challenges.js"></script>
+  <script src="encounters.js"></script>
+  <script src="radiance.js"></script>
+  <script src="dragon.js"></script>
+  <script src="breath.js"></script>
+  <script src="narration.js"></script>
+  <script src="lullaby.js"></script>
+  <script src="sanctuary.js"></script>
+  <script src="rings.js"></script>
+  <script src="scenery.js"></script>
+  <script src="score.js"></script>
+  <script src="studio.js"></script>
+  <script src="passage.js"></script>
+  <script src="den.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

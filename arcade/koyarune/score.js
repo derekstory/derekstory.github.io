@@ -3,10 +3,10 @@ function Score(save){
   const first=document.getElementById('score'),voice=new Audio(),pianos=[first,new Audio()];
   const warning=new Audio();
   let warningActive=false,held=false;
-  const library={Stillwind:first.src,...window.movements};
+  const library={Koyarune:first.src,...window.movements};
   const src=name=>library[name]||'music/'+name+'.mp3';
   const levels=new Map();
-  let current='Stillwind',deck=0,mix=1,duck=1,enabled=false,speaking=false,spoken=-1;
+  let current='Koyarune',deck=0,mix=1,duck=1,enabled=false,speaking=false,spoken=-1;
   voice.id='narration';pianos[1].id='nextScore';
   document.body.append(pianos[1],voice);
   for(const piano of pianos)piano.loop=true;

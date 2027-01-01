@@ -1,5 +1,5 @@
 'use strict';
-const Stillwind=(()=>{
+const Koyarune=(()=>{
   const $=id=>document.getElementById(id);
   const {skies,moves,curve,prepare}=Journey;
   const canvas=$('sky'),renderer=new Scenery(canvas);
@@ -108,7 +108,7 @@ const Stillwind=(()=>{
     $('studio').hidden=name!=='studio';
     $('scene').hidden=!['talk','intro','crossing'].includes(name);
     $('scene').className=name;
-    if(name==='title')score.track('Stillwind');
+    if(name==='title')score.track('Koyarune');
     $('painting').hidden=!['title','ending'].includes(name);
     $('painting').style.backgroundImage='url("'+art[name==='ending'?'farewell':'cover'].src+'")';
     $('title').hidden=name!=='title';
@@ -460,7 +460,7 @@ const Stillwind=(()=>{
         action('launch','Take flight',true)+action('close','Back');
     }else if(page==='slots'){
       records=slots.list();
-      html='<div class="eyebrow">Stillwind</div><h2>Save slots</h2>'+
+      html='<div class="eyebrow">Koyarune</div><h2>Save slots</h2>'+
         '<p class="small">Choose a slot. Each journey saves separately.</p>'+
         '<div class="slotList">'+records.map(slotCard).join('')+'</div>'+
         '<p class="small">'+(menuOrigin==='play'?'Switching slots leaves this flight at its last checkpoint. ': '')+storageNote()+'</p>'+
@@ -470,7 +470,7 @@ const Stillwind=(()=>{
         '<p class="eraseName" dir="auto"></p><p>This will erase the dragon, garden, and all progress in this slot. This cannot be undone.</p>'+
         action('slots','Keep journey',true)+action('confirmErase','Erase journey',false,'erase');
     }else if(page==='journeys'){
-      html='<div class="eyebrow">Stillwind</div><h2>Quiet journeys</h2><p>Rest your hands. Your dragon knows the way.</p>'+
+      html='<div class="eyebrow">Koyarune</div><h2>Quiet journeys</h2><p>Rest your hands. Your dragon knows the way.</p>'+
         '<div class="journeys">'+[
           ['peace','wood','A Little Peace','3 min','Watch the flower open, listen for birds and rest among the clouds.'],
           ['drift','lake','Drift Away','5 min','Fly from sunset to starlight. Fall asleep under the cherry tree.'],
@@ -489,7 +489,7 @@ const Stillwind=(()=>{
         '<p class="small">Slot '+(slots.active+1)+' · '+storageNote()+'</p>';
     }else if(page==='guide'){
       const row=(name,desc,id)=>'<div class="row"><b>'+(id?icon(id):'')+name+'</b><span>'+desc+'</span></div>';
-      html='<div class="eyebrow">Stillwind</div><h2>Flight guide</h2><p>Follow the gold star. Each sky teaches a new part of the journey.</p><div class="guideList">'+
+      html='<div class="eyebrow">Koyarune</div><h2>Flight guide</h2><p>Follow the gold star. Each sky teaches a new part of the journey.</p><div class="guideList">'+
         row('Steer',touch?'Tap or drag toward your destination':'Drag, use the arrow keys or WASD')+
         row('Glowing rings','Fly into a ring and your dragon will do the trick','loop')+
         row('Moon loop',touch?'Tap Loop':'<kbd>Space</kbd> or <kbd>J</kbd>','loop')+
@@ -497,7 +497,8 @@ const Stillwind=(()=>{
         row('River dive',touch?'Tap Dive':'<kbd>↓</kbd> + <kbd>Space</kbd> or <kbd>L</kbd>','dive')+
         row('Land','Let go over a golden platform')+
         '</div><p class="small">Use the lotus to breathe with your dragon and earn a gold seal. Find paper cranes to unlock trail colors.'+(touch?'':' Hold Shift for speed. Press Esc to pause.')+'</p>'+
-        action('close',menuOrigin==='play'?'Resume':'Back',true)+action('map','Sky map',false,'map');
+        action('close',menuOrigin==='play'?'Resume':'Back',true)+action('map','Sky map',false,'map')+
+        '<p class="small">A game by Derek Story, created with AI assistance.<br>ImageGen created the illustrations. Sound generated the piano music, brook sounds and voices.</p>';
     }else if(page==='journal'){
       const i=journalPage,region=skies[i];
       html='<div class="eyebrow">Flight journal　·　'+number(i)+'</div><h2>'+region.name+'</h2>'+
@@ -786,7 +787,7 @@ const Stillwind=(()=>{
       s.garden=Breath.create(save,null,true);
       s.garden.effects.house=0;
       $('tale').classList.add('final');
-      $('tale').innerHTML='<div class="story"><div class="eyebrow">Stillwind　·　Epilogue</div><h2>Two trees</h2><p>'+page.close+'</p>'+
+      $('tale').innerHTML='<div class="story"><div class="eyebrow">Koyarune　·　Epilogue</div><h2>Two trees</h2><p>'+page.close+'</p>'+
         action('again','Fly freely',true)+action('title','Title screen')+'</div>';
       score.read(...Narration.ending);return;
     }

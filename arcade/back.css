@@ -25,10 +25,10 @@ body[data-page="home"] .to-arcade {
   right: max(var(--edge), env(safe-area-inset-right));
   bottom: max(3vh, env(safe-area-inset-bottom));
 }
-/* Stillwind fills the slot label after binding its controls. Keep the
+/* Koyarune fills the slot label after binding its controls. Keep the
    title layout steady until the scripts arrive on a cold connection. */
 #game:has(#slotName:empty) #painting {
-  background-image: url("stillwind/art/cover.webp");
+  background-image: url("koyarune/art/cover.webp");
 }
 #game:has(#slotName:empty) :is(#tools, #saveSlots, .titleActions) {
   visibility: hidden;

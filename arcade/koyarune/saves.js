@@ -1,5 +1,7 @@
 'use strict';
 function SaveSlots(read,storage){
+  // Keep the same internal keys across the title and URL change. All three
+  // slots, including the active selection, belong to the same site origin.
   // Slot 1 keeps the original autosave key. Only a missing key may fall
   // back to the five-sky edition, so clearing a slot stores JSON null.
   const keys=['stillwind.ginkgo.2','stillwind.ginkgo.2.slot2','stillwind.ginkgo.2.slot3'];

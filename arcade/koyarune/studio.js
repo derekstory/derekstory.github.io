@@ -41,7 +41,7 @@ const Studio=(()=>{
       '<div class="skyModel"><div id="modelStage"></div>'+
       '<div class="eyebrow" id="previewTitle" '+(compare?'hidden':'')+'></div><h2 id="previewName"></h2>'+
       (compare?'<div class="eras" role="group" aria-label="Compare your dragon’s magic"><button data-era="first">First flight</button><button data-era="now">Now</button></div>':'')+'</div>'+
-      '<form id="atelier"><div class="eyebrow">Stillwind　✦　Your companion</div><h2>Shape your dragon</h2>'+
+      '<form id="atelier"><div class="eyebrow">Koyarune　✦　Your companion</div><h2>Shape your dragon</h2>'+
       row('type','Spirit',types.map(t=>t[0]))+
       row('color','Color',colors)+row('mark','Pattern',marks)+
       row('silk','Silk',silks)+row('tail','Tail',tails)+
