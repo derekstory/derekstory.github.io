@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 72">
+ <defs>
+  <linearGradient id="g" x1=".4" y1="0" x2=".65" y2="1"><stop stop-color="#fffbde"/><stop offset=".5" stop-color="#ffdb87"/><stop offset="1" stop-color="#ec9a40"/></linearGradient>
+  <g id="lobe">
+   <path fill="url(#g)" d="M42 56C37 38 13 46 3 31Q0 26 7 25Q4 17 15 17Q13 9 24 10Q26 3 34 6Q41 0 41 10L42 29Z"/>
+   <path fill="none" stroke="#9e5b31" stroke-opacity=".61" stroke-width=".85" d="M42 52Q39 21 33 7M41 51Q36 22 24 10M41 51Q30 26 15 17M41 51Q30 31 7 25M41 51Q34 27 20 17M41 51Q33 36 14 32M40 47Q35 28 27 18M42 52Q41 27 38 17"/>
+  </g>
+ </defs>
+ <use href="#lobe"/><use href="#lobe" transform="translate(84) scale(-1 1)"/>
+ <path fill="none" stroke="url(#g)" stroke-linecap="round" stroke-width="2" d="M42 27c-1 20 6 30-9 42"/>
+</svg>

@@ -1,0 +1,31 @@
+.to-arcade {
+  position: absolute;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  color: #fff5df;
+  border: 1px solid #fff2cd75;
+  border-radius: 24px;
+  background: #090e1bbd;
+  font: 600 14px system-ui, sans-serif;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.to-arcade span { font-size: 19px }
+.to-arcade:is(:hover, :focus-visible) { border-color: var(--gold); color: var(--gold) }
+body[data-page="home"] .to-arcade {
+  display: flex;
+  left: max(3.1vw, env(safe-area-inset-left));
+  top: max(3.6vh, env(safe-area-inset-top));
+}
+#title .to-arcade {
+  display: flex;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: max(3vh, env(safe-area-inset-bottom));
+}
+@media (max-width: 650px), (max-height: 500px) {
+  .to-arcade { min-height: 35px; font-size: 13px; padding: 0 11px }
+  #title .note { display: none }
+}

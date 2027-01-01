@@ -249,6 +249,27 @@ aside a img, #social a, #arrow-anchor, #arrow-ancor {
 }
 
 
+.arcade-link {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    padding: 12px 18px;
+    border: 1px solid rgba(255,255,255,.7);
+    border-radius: 6px;
+    background: rgba(0,0,0,.45);
+    color: white;
+    font: 600 14px/1.2 "Raleway", sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.arcade-link span {
+    margin-right: 4px;
+    font-size: 12px;
+}
+.arcade-link:hover, .arcade-link:focus {
+    color: #222;
+    background: white;
+}
 /*Bouncing Arrow*/
 #arrow-anchor {
     z-index: 100;

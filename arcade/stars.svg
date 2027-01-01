@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 456" shape-rendering="crispEdges">
+  <defs>
+    <path id="star" d="M-1-5h2v4h4v2H1v4h-2V1h-4v-2h4z"/>
+    <pattern id="dust" width="234" height="165" patternUnits="userSpaceOnUse">
+      <path stroke="#b6bbff" opacity=".5" d="M26 9h2m87 34h1m92-17h2M65 68h1m90-10h1M3 87h1m34 59h2m36-30h1m13 22h2m66-38h1m69 25h1m-28 21h2"/>
+      <path stroke="#ffedc8" opacity=".8" d="M93 26h1m84 109h1M16 132h1m118-53h2M58 26h1m152 62h1"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dust)" d="M0 0h720v456H0z"/>
+  <g fill="#d4ddff" opacity=".7">
+    <use xlink:href="#star" x="128" y="129"/>
+    <use xlink:href="#star" x="545" y="46"/>
+    <use xlink:href="#star" x="194" y="359"/>
+    <use xlink:href="#star" x="657" y="285"/>
+    <path d="M89 22h2v2h-2zM225 210h2v2h-2zM416 83h2v2h-2zM582 188h2v2h-2zM327 309h2v2h-2zM12 421h2v2h-2zM55 257h2v2h-2zM497 382h2v2h-2z"/>
+  </g>
+  <g fill="#ffc37d" opacity=".85">
+    <use xlink:href="#star" transform="translate(58 336) scale(.7)"/>
+    <use xlink:href="#star" transform="translate(388 197) scale(.7)"/>
+    <use xlink:href="#star" transform="translate(622 125) scale(.7)"/>
+  </g>
+</svg>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0a0a10">
+  <title>Yoribane — Six Roads to Dawn</title>
+  <link rel="icon" href="crest.svg">
+  <link rel="preload" href="assets/art/sun.webp" as="image">
+  <link rel="preload" href="assets/art/yoribane.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="audio.js"></script>
+  <script defer src="fighters.js"></script>
+  <script defer src="battle.js"></script>
+  <script defer src="story.js"></script>
+  <script defer src="stage.js"></script>
+  <script defer src="world.js"></script>
+  <script defer src="awakening.js"></script>
+  <script defer src="game.js"></script>
+  <link rel="stylesheet" href="../back.css">
+</head>
+<body>
+  <main id="game">
+    <div id="painting"></div>
+    <canvas id="field" aria-label="Battle road"></canvas>
+    <canvas id="wind" aria-hidden="true"></canvas>
+    <div id="screen"></div>
+    <section id="rise" aria-label="The fifth world awakens" hidden></section>
+    <div id="tools"></div>
+      <a class="to-arcade" href="../" onkeydown="event.stopPropagation()"><span aria-hidden="true">←</span> Arcade</a>
+    <div id="toast" role="status"></div>
+  </main>
+  <noscript>Yoribane needs JavaScript enabled to play.</noscript>
+</body>
+</html>

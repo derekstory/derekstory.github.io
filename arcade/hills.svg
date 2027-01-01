@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 420 62" shape-rendering="crispEdges">
+  <defs>
+    <path id="tree" d="M0 0v-3h-4v-1h1v-2h1v-1h-1v-1h1v-2h1v-2h1v-3h1v3h1v2h1v2h1v1H3v1h1v2h1v1H1v3z"/>
+    <g id="ridge">
+      <path d="M0 6h8v3h6v4h6v3h5v1h7v4h5v3h5v3h10v-2h7v-3h4v-2h5v3h6v4h6v3h6v1h7v4h5v1h9v3h7v2h6v-3h8v-2h6v-3h6v2h4v2h6v4h8v3h10v2h12v2h8v3h12v2h12v10H0z"/>
+    </g>
+    <g id="wood">
+      <path d="M0 26h8v2h6v3h6v2h6v4h8v3h10v2h14v2h9v3h14v2h5v3h16v2h12v3h20v2h30v3H0z"/>
+      <use xlink:href="#tree" x="3" y="28"/>
+      <use xlink:href="#tree" x="13" y="33"/>
+      <use xlink:href="#tree" x="26" y="39"/>
+      <use xlink:href="#tree" x="33" y="42"/>
+      <use xlink:href="#tree" x="51" y="45"/>
+      <use xlink:href="#tree" x="74" y="52"/>
+      <use xlink:href="#tree" x="81" y="56"/>
+      <use xlink:href="#tree" x="101" y="60"/>
+    </g>
+  </defs>
+  <g fill="#272043">
+    <use xlink:href="#ridge"/><use xlink:href="#ridge" transform="translate(420) scale(-1 1)"/>
+  </g>
+  <path fill="#181833" d="M0 15h8v6h11v3h5v4h7v1h6v6h10v2h8v-3h9v3h11v3h6v2h8v2h11v2h9v5h14v-1h14v2h13v2h16v3h16v1h57v-2h12v-2h19v-2h21v-3h16v-2h13v-3h13v-2h12v-2h10v-3h7v-4h11v-2h11v-3h11v-5h15v-6h10v46H0z"/>
+  <path stroke="#ffab64" opacity=".7" d="M18 25h1m2 1h1m6 2h1M63 39h1m4 0h1m1 2h1m19 5h1m5 1h1m3 2h1m20 4h1m10 0h1m159-1h1m4 0h1m2-1h1m27-4h1m10 0h1m11-6h1m4 1h1m4-4h1m23-9h1m4-2h1m3 0h1"/>
+  <g fill="#0c0f24">
+    <use xlink:href="#wood"/><use xlink:href="#wood" transform="translate(420) scale(-1 1)"/>
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 83 14" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="light" x2="0" y2="1">
+      <stop stop-color="#fff9d9"/><stop offset=".38" stop-color="#ffe690"/>
+      <stop offset=".5" stop-color="#ffdc69"/><stop offset=".5" stop-color="#ffc046"/>
+      <stop offset="1" stop-color="#ff913e"/>
+    </linearGradient>
+    <path id="a" fill-rule="evenodd" d="M0 9V2h1V1h1V0h3v1h1v1h1v7H5V6H2v3zM2 4h3V2H2z"/>
+    <g id="letters">
+      <use xlink:href="#a" x="18"/>
+      <path fill-rule="evenodd" d="M26 9V0h6v1h1v4h-2v1h1v1h1v2h-3V7h-1V6h-1v3zM28 4h3V2h-3z"/>
+      <path d="M35 0h5v1h1v2h-2V2h-3v5h3V6h2v2h-1v1h-5V8h-1V1h1z"/>
+      <use xlink:href="#a" x="42"/>
+      <path fill-rule="evenodd" d="M50 0h5v1h1v1h1v5h-1v1h-1v1h-5zM52 2v5h2V6h1V3h-1V2z"/>
+      <path d="M58 0h7v2h-5v1.5h4v2h-4V7h5v2h-7z"/>
+    </g>
+    <g id="wing">
+      <path fill="#ffdf78" d="M4 4h11v1H5z"/>
+      <path fill="#fd9949" d="M6 6h9v1H7z"/>
+      <path fill="#f15154" d="M8 8h7v1H9z"/>
+    </g>
+    <path id="star" d="M1.5 0h1v1H3v.5h1v1H3V3h-.5v1h-1V3H1v-.5H0v-1h1V1h.5z"/>
+  </defs>
+  <use xlink:href="#wing"/>
+  <use xlink:href="#wing" transform="translate(83) scale(-1 1)"/>
+  <use xlink:href="#star" x="0" y="6" fill="#ffdc75"/>
+  <use xlink:href="#star" x="79" y="6" fill="#ffdc75"/>
+  <use xlink:href="#letters" y="4" fill="#60254a"/>
+  <use xlink:href="#letters" y="3" fill="#c63749"/>
+  <use xlink:href="#letters" y="2" fill="#ff663c"/>
+  <use xlink:href="#letters" y="1" fill="url(#light)"/>
+</svg>
