@@ -65,10 +65,10 @@
   }
   function guide(){
     show('help','Silas · House butler','How to play',
-      '<small>Free the six Vellunettes. Follow the command above each room, then walk through the glowing door. Walk over weapons to take them. A swing can deflect needles.</small>'+
-      (touch?'<p>Move with ‹ and ›. Hold ↑ to jump high. Tap ↓ to drop. Hold the blade to strike, » to dash, ⇄ to swap weapons and Hand to ring bells.</p><small>Landscape gives you a larger view of the rooms.</small>':
-      '<dl><dt>Walk</dt><dd>A D / ← →</dd><dt>Jump · hold for height</dt><dd>Space / W / ↑</dd><dt>Drop from shelf</dt><dd>S / ↓</dd><dt>Strike · hold to repeat</dt><dd>J / X</dd><dt>Dash through danger</dt><dd>Shift / K</dd><dt>Swap weapon</dt><dd>Q</dd><dt>Ring a numbered bell</dt><dd>E / Enter</dd><dt>Pause</dt><dd>Esc / P</dd></dl>')+
-      '<small>Each doorway saves your progress in this browser. Choose Gentle mode in the pause menu for more health.</small>',
+      '<small>Step over weapons to collect them. Hold strike to chain three cuts or deflect needles. Press thread pull to fly toward a nearby enemy or hanging heart. A plunge rebounds on impact.</small>'+
+      (touch?'<p>Move with ‹ and ›. Hold ↑ to jump high. Hold ↓ to creep or tap in the air to plunge. Hold the blade to strike, » to dash, ⇄ to swap weapons and Pull to fly.</p><small>Landscape gives you a larger view of the rooms.</small>':
+      '<dl><dt>Walk</dt><dd>A D / ← →</dd><dt>Jump · hold for height</dt><dd>Space / W / ↑</dd><dt>Creep · plunge in air</dt><dd>S / ↓</dd><dt>Strike · hold to repeat</dt><dd>J / X</dd><dt>Dash through danger</dt><dd>Shift / K</dd><dt>Swap weapon</dt><dd>Q</dd><dt>Thread pull</dt><dd>E / Enter</dd><dt>Pause</dt><dd>Esc / P</dd></dl>')+
+      '<small>Gold shows dash recovery. Blue shows thread pull. Land hits to mend injuries. Doors save your progress. Gentle mode gives you more health.</small>',
       [['Back',()=>{if(mode==='play')pause()}]]);
   }
   function clock(s){return Math.floor(s/60)+'m '+String(Math.floor(s%60)).padStart(2,'0')+'s'}
@@ -114,20 +114,26 @@
     Sound.fx(id,x===undefined?0:(x/world.r.w-.5)*1.38,n);
   }
   function enter(slide,story=false){
-    previous=slide?world?.r:null;
+    previous=slide?world?.room:null;
     world=N.enter(save,events,mercy);pan=previous?0:1;
     screen('play',slide);checkpoint();
     const r=world.r;
-    View.load('wing'+r.chapter);
+    View.load('wing'+r.chapter);View.load('ink'+r.chapter);View.load('beast2');
     View.load(r.chapter<4?'toys':'puppets');
-    if(r.chapter<6)View.load('wing'+(r.chapter+1));
-    Sound.music('zha'.includes(r.type)?'hunt':(r.row+r.chapter)%2?'attic':'silk');
+    if(r.chapter<6){View.load('wing'+(r.chapter+1));View.load('ink'+(r.chapter+1))}
+    Sound.music(r.hunter||'zha'.includes(r.type)?'hunt':(r.row+r.chapter)%2?'attic':'silk');
     $('where').textContent=H.numbers[r.chapter]+'  /  '+r.title+'  ·  '+(r.i%24+1)+' of 24';
     $('health').innerHTML='';hud();
     if(story&&r.col===0){
       const first=r.row%4===0;
       const chapter=first?r.act.wing:r.title;
-      const gift=r.i===24?'<small>Kit’s paper wings · Jump again in the air from now on.</small>':'';
+      const gifts=['','Nell’s ribbon · Jump again in midair.',
+        'Kit’s compass · Reflected needles hit harder.',
+        'Iris’s refrain · A parried charge mends your wounds faster.',
+        'Otto’s watch · Dash again sooner.',
+        'Ada’s thimble · Your thread pull recharges faster.',
+        'Edwin’s key · Survive one fatal blow in each room.'];
+      const gift=first&&r.chapter?'<small>'+gifts[r.chapter]+'</small>':'';
       show('story',first?H.numbers[r.chapter]+' · '+r.act.name+' / '+r.act.role:info(r),
         chapter,'<p>'+r.act.story[r.row%4]+'</p>'+gift,[[r.i?'Climb':'Find Nell',()=>{}]]);
     }
@@ -155,20 +161,30 @@
     [...$('health').children].forEach((b,i)=>b.classList.toggle('empty',i>=p.hp));
     put('equip',save.owned.length?H.weapons[save.weapon].name:'Unarmed');
     put('objective',N.objective(g,touch));
-    $('boss').hidden=!g.boss||g.clear;
-    if(g.boss)$('boss').firstElementChild.style.width=100*g.boss.hp/g.boss.max+'%';
+    const opponent=g.boss||g.hunter;
+    $('boss').hidden=!opponent||opponent.hp<=0||g.clear;
+    if(opponent)$('boss').firstElementChild.style.width=100*opponent.hp/opponent.max+'%';
+    const dash=touch?'»':'Shift',down=touch?'↓':'S / ↓',pull=touch?'Pull':'E',jump=touch?'↑':'Space';
+    $('dashGauge').style.transform='scaleX('+(1-p.recover/(r.chapter>=4?.51:.66))+')';
+    $('threadGauge').style.transform='scaleX('+(1-p.bind/(r.chapter>=5?1.12:1.42))+')';
     let tip='';
     if(g.toastTime>0)tip=g.toast;
     else if(!g.clear){
-      if(!r.i)tip=touch?'Arrows to move  ·  Hold ↑ to jump':'A D / ← →   Move      ·      Hold Space to jump      ·      J   Strike';
-      else if(g.gift)tip='Pick up the '+H.weapons[g.gift.id].name+(touch?'  ·  ⇄ to switch':'  ·  Q to switch');
-      else if(r.i===1)tip=touch?'Hold ↑ for a high jump  ·  ↓ to drop':'Hold jump for height   ·   ↓ to drop   ·   Shift to dash through danger';
-      else if(r.i===2)tip='Strike to parry incoming needles';
-      else if(r.type==='c')tip='Stand by each numbered bell and ring the sequence';
-      else if(r.type==='l')tip='One flame lights one candle';
-      else if(r.type==='z')tip='Strike the keeper between volleys   ·   Green crosses heal';
-      else if('wa'.includes(r.type))tip='Find a star in each wave   ·   Stars and crosses heal';
-      else if(r.type==='g')tip=touch?'» to dash through the beam':'Shift to dash through the beam';
+      if(!r.i)tip=touch?'‹  ›   Move     ·     Hold blade to strike':'A D / ← →   Move     ·     Hold J to chain strikes';
+      else if(g.gift)tip='Walk over a weapon to take it   ·   '+(touch?'⇄':'Q')+' to switch';
+      else if(r.i===1)tip='Hold '+jump+' to leap over thorns   ·   '+dash+' to dodge';
+      else if(r.i===2)tip=dash+'   Dash through the red curtain';
+      else if(r.i===3)tip=pull+'   Pull yourself toward an enemy';
+      else if(r.i===5)tip='Time a strike to parry a charge or deflect a needle';
+      else if(r.type==='b'&&!g.released)tip='Jump above it, then tap '+down+' in the air to plunge';
+      else if(r.type==='n'&&!g.alarm)tip='Hold '+down+' while moving to creep';
+      else if(r.type==='m')tip='Your reflection repeats every strike';
+      else if(g.hearts.length)tip=pull+'   Thread pull    ·    Aim knives toward the hearts';
+      else if(g.traps.some(a=>a.kind==='razor'))tip='Hold '+down+' to duck under the wire';
+      else if(g.traps.some(a=>a.kind==='curtain'))tip=dash+'   Dash through red curtains';
+      else if(r.type==='l')tip='Clear the path, then stay near the pale light';
+      else if(r.type==='z')tip='Land strikes to heal   ·   Dash through a red flash';
+      else if(g.foes.some(f=>f.kind==='iron'))tip='Plunge or finish a combo to break an axe guard';
     }
     put('tip',tip);
   }
@@ -252,7 +268,7 @@
         if(!overlay)filmTime+=d;
         if(!end&&old<21.6&&filmTime>=21.6)Sound.fx('bell');
         if(!end&&old<23&&filmTime>=23)Sound.fx('veil');
-        if(!end&&old<31&&filmTime>=31)H.acts.forEach((_,i)=>View.load('wing'+i));
+        if(!end&&old<31&&filmTime>=31)H.acts.forEach((_,i)=>{View.load('wing'+i);View.load('ink'+i)});
         if(!end&&old<46&&filmTime>=46)Sound.fx('door');
         if(!end&&old<49&&filmTime>=49)Sound.fx('veil');
         const [caption,opacity]=View.film(end,filmTime,reduced,touch);
@@ -265,7 +281,7 @@
           else{
             acc+=d;
             while(acc>=N.dt){
-              N.step(world,{...pad,jump:pad.jump||press.jump,pressJump:press.jump||press.down,down:press.down||pad.down,
+              N.step(world,{...pad,jump:pad.jump||press.jump,pressJump:press.jump,dive:press.down,down:press.down||pad.down,
                 attack:press.attack||pad.attack,dash:press.dash,swap:press.swap,use:press.use});
               for(const key in press)delete press[key];
               acc-=N.dt;
@@ -279,7 +295,7 @@
     }
     requestAnimationFrame(tick);
   }
-  View.load('cover');View.load('supper');View.load('wing0');
+  View.load('cover');View.load('supper');View.load('ink0');View.load('beast0');View.load('beast1');
   settings();screen('title');
   $('continue').hidden=!save;$('continue').textContent=save?.finished?'View ending':'Continue';
   $('begin').textContent=save?'New story':'Begin story';

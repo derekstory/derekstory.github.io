@@ -38,9 +38,12 @@ button svg{width:54%;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linej
 #hud{pointer-events:none;text-shadow:0 1px 3px #000,0 0 7px #000;background:linear-gradient(#02050ce6,transparent 14%,transparent 83%,#020410ad)}
 #stats{top:var(--top);left:var(--gutter)}
 #health{display:flex;flex-wrap:wrap;gap:7px;margin:6px 2px 10px}
-#health b{height:11px;width:11px;background:#ef4857;box-shadow:0 0 7px #b51135;transform:rotate(45deg);border:1px solid #ff9282}
+#health b{height:11px;width:11px;background:#b72540;box-shadow:0 0 5px #991134;transform:rotate(45deg);border:1px solid #ff9282}
 #health b.empty{background:#302030;border-color:#815661;box-shadow:none}
 #equip{font-size:11px;color:var(--gold)}
+#gauges{width:clamp(72px,10vw,128px);display:flex;gap:4px;margin-top:5px}
+#gauges i{transform-origin:left;height:2px;width:50%;background:#edbb80}
+#gauges #threadGauge{background:#b0edfb}
 #room{position:absolute;top:var(--top);width:56%;left:22%;text-align:center}
 #where,#objective{display:block}
 #where{color:var(--gold);font-size:clamp(10px,1vw,14px)}

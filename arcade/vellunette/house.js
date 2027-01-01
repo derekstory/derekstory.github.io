@@ -2,16 +2,21 @@
 const House = (() => {
   const acts = [
     {
-      wing: 'The Nursery', name: 'Nell', role: 'Younger daughter', boss: 'Mr. Thistle',
-      rooms: ['Entrance Hall', 'Rabbit Room', 'Little Theatre', 'Canopy Room'],
+      wing: 'The Nursery', name: 'Nell', role: 'Younger daughter', boss: 'Thistle, the Hollow Hare',
+      rooms: ['Entrance Hall', 'Cradle Chamber', 'Little Theatre', 'Canopy Room'],
       story: [
         'The chairs are still warm. From a room above me, Nell whispers through a keyhole.',
-        '“Mr. Thistle came to tuck me in. His paws were full of pins.”',
+        '“I heard my rabbit walking on the ceiling. He’s tall enough to reach it now.”',
         'A small stocking by the cot. I mended that heel three times last winter.',
         '“He says I can go when I forget my name. Silas, will you keep saying it?”',
-        '“Nell.” Her rabbit falls limp. “You came! Kit sailed down the banister to find you.”'
+        '“Nell.” The thing in the rabbit skin goes still. “You came! Kit sailed down the banister to find you.”'
       ],
-      route: ['pksbfa','hlcksw','mfbgha','sckmlz']
+      route: [
+        'dt rh.s rt.v dht qc.h aht/c/tc',
+        'bg.t rn.l ptc.s dnc kgh.v att/hn/G',
+        'mtc rhc.sl hgnt bhn.v lc/t/hn dTg.p',
+        'pgc.v ktcn.s rn.tl amh/cg/Tn hHct.p z'
+      ]
     },
     {
       wing: 'The Drowned Library', name: 'Kit', role: 'Younger son', boss: 'The Paper Fleet',
@@ -21,9 +26,14 @@ const House = (() => {
         'His little wet footprints run straight up the wall. Here, even the sea is sewn in place.',
         'I find a scrap of the wrapping. “To the master who wishes to keep his children small.”',
         '“I was going to be a captain. Does that mean I can’t grow up?”',
-        '“Permission to come aboard, Captain?” Kit grins. Behind him, a piano plays with its lid shut.'
+        '“Permission to come aboard, Captain?” Kit takes my hand. Behind him, a piano plays with its lid shut.'
       ],
-      route: ['bfchga','skmblw','gchfsa','mlbckz']
+      route: [
+        'rn.pv dnc.h qm.ps hmcn kngt.v anm/cc/Mh',
+        'lcn/m/tc rt.ls bmch.p dNg knc.f amc/st/Cn',
+        'pcnm.v rnm.sf cmh.p dCm mhc.t anC/hm/gt',
+        'bst.l rn.vf hNcm.p lc/mh/nn dSct z'
+      ]
     },
     {
       wing: 'The Hushed Opera', name: 'Iris', role: 'Elder daughter', boss: 'Harp of Teeth',
@@ -35,19 +45,29 @@ const House = (() => {
         '“I tried to tell him. I want to miss home. Just once.”',
         'Iris tears the last bar from the score. For the first time all night, I hear the clocks.'
       ],
-      route: ['gslbca','fhmkgw','bclmha','kgfsbz']
+      route: [
+        'dmn.l pnmc.v hsnt.s rsc.hl ams/Mh/st kcns',
+        'qsn.lv dbs.f lt/cc/ns rn.tl hSmb amcn/gs/B',
+        'msc.v kbnm.p rh.sl bcns.t dCs asg/cm/Sm',
+        'psb.f ncm.v dNst lmn/bs/cn hMcs.t z'
+      ]
     },
     {
       wing: 'The Brass Hours', name: 'Otto', role: 'Elder son', boss: 'The Minute Eater',
       rooms: ['Watch Bench', 'Clock Face', 'Boiler Room', 'Toy Station'],
       story: [
-        'Otto took apart the kitchen clock once. For a week we had dinner when the dog got hungry.',
+        'Otto took apart our kitchen clock. Inside, he found a tooth with his initials on it.',
         '“The bell is backwards, Silas. It doesn’t call the help. It calls the guests.”',
         'He has drawn six chairs and six strings. All six run through a little silver thimble.',
         'On the back of his plan there’s a seventh chair. Mine.',
         '“Something down there knows your name.” Otto winds my watch. At last it ticks forward.'
       ],
-      route: ['cmgkha','bflcsw','hlbgma','fsckgz']
+      route: [
+        'rbg.sp dgB bhgt.f acg/Bh/nt ptgn.v hBhc',
+        'kbct.p lg/tb/bc rgn.hl dBgh.m qgb.vs aBt/gh/Hc',
+        'dbsn.t mhbg.v rbc.sl hGbn.l ahc/tm/Bg cbg.p',
+        'nbs.f dTbc kgbm.m lbt/ng/sb pBhc.s z'
+      ]
     },
     {
       wing: 'The Winter Garden', name: 'Ada', role: 'Mother', boss: 'Widow Shears',
@@ -59,7 +79,12 @@ const House = (() => {
         '“She made the house, Silas. Your father couldn’t bear the quiet after you went into service.”',
         'Ada takes my hand. “He ordered a home where no one ever leaves. My husband bought it.”'
       ],
-      route: ['lhksma','gbcflw','skfmca','hblsgz']
+      route: [
+        'kwgt.v qwcs.lp dwc.f htWg.m lw/hc/gn agW/st/Cm',
+        'rw.vs phwm.t bnwc.p mWg dnwT.h acw/Bt/wg',
+        'dWS cwng.v hWbt.s rwm.hl lt/wc/mh aSg/wm/WT',
+        'nwt.t bsw.v kWhm.p dWcg hSwn.f z'
+      ]
     },
     {
       wing: 'The Long Supper', name: 'Edwin', role: 'Father', boss: 'The Antler Light',
@@ -71,7 +96,12 @@ const House = (() => {
         '“What does a man give his children when they already have everything?”',
         '“A key to the front door, sir.” He opens his fist. The six strings slide free. One stays taut.'
       ],
-      route: ['fgmbha','clkgsw','msbhfa','gcmlkz']
+      route: [
+        'dbtw.m hSbg.l rnw.tv kbcs.f amw/Ht/Bs lbn/cm/wt',
+        'ntg.hl mWc.p dSb qtw.sv pbcw.m aBt/gs/WH',
+        'bghw.t rwc.vh hTmw.p dsWg lsw/bn/tg acb/St/Mw',
+        'kSmc.v dBG cwb.t pnws.f hBtw.m z'
+      ]
     },
     {
       wing: 'The Seam Above', name: 'Silas', role: 'The butler', boss: 'The Son Who Stayed',
@@ -83,7 +113,12 @@ const House = (() => {
         '“Stay with me, Silas. I can keep the table set forever.”',
         'I catch the little boy before he falls. “Come with us.” We cut our last string together.'
       ],
-      route: ['shlfga','mbckhw','glsfba','cmghbz']
+      route: [
+        'pmwt.v dTS.l lwn/bs/cg mswc.t rhc.pv aTn/Wg/Sm',
+        'bsmg.p kBcw.m hMst.v rn.hs dWbn acw/HT/Ss',
+        'ncb.f qsw.lv dGH.m cstw.p lTw/sc/Bn aMs/Wb/GT',
+        'mBsw.f pwct.t hStn.p dBW amT/Hc/BS z'
+      ]
     }
   ];
   const intro = [
@@ -99,24 +134,65 @@ const House = (() => {
   const ending = [
     [0,'thread','The house opens like a hand.'],
     [5,'dawn','Six places at breakfast. Nell fetches a seventh chair.'],
-    [11,'dawn','In my pocket, a little wooden boy watches the sun come up.'],
+    [11,'dawn','In my pocket, the little boy grows still as the sun comes up.'],
     [17,'dawn','When Iris leaves that morning, her father holds the door.'],
-    [23,'dawn','I keep the bell. Sometimes I ring it, just to hear him laugh.']
+    [23,'dawn','I bury the bell in the garden. That night, it rings under my pillow.']
   ];
   const weapons = [
-    {name:'Fire iron',reach:104,damage:3,delay:.31,tip:'A long thrust. Face your target.'},
-    {name:'Silver knives',reach:395,damage:2,delay:.29,tip:'Throw at the closest target ahead.'},
-    {name:'Tailor’s shears',reach:86,damage:4,delay:.34,tip:'Cut on both sides at once.'},
-    {name:'Bell hammer',reach:129,damage:8,delay:.68,tip:'A slow blow that smashes through crowds.'}
+    {name:'Fire iron',reach:125,damage:5,delay:.29,tip:'The third cut drives enemies back.'},
+    {name:'Silver knives',reach:395,damage:4,delay:.31,tip:'Aim toward a foe to throw.'},
+    {name:'Tailor’s shears',reach:99,damage:6,delay:.33,tip:'Cut on both sides at once.'},
+    {name:'Bell hammer',reach:142,damage:12,delay:.62,tip:'Break a guard with a single blow.'}
   ];
   const gifts = {0:0,4:1,38:2,76:3};
-  const names = {p:'The first cut',k:'Red knots',s:'Lost stars',b:'Bell stairs',l:'Candle run',m:'The echo',h:'The hunt',f:'Frayed boards',c:'The chimes',g:'The gaze',a:'Night watch',w:'The tide',z:'The keeper'};
+  // Routes are read in travel order. The first letter describes the encounter,
+  // slash separates reinforcements and a period introduces the scenery hazards.
+  const names = {
+    d:'Duel',r:'Passage',a:'Ambush',h:'Hunt',l:'Procession',k:'Lifelines',
+    p:'Fugitive',b:'Coffin',m:'Reflection',q:'Gauntlet',c:'Chandelier',n:'Hush',z:'Keeper'
+  };
+  const forms={
+    t:'tailor',h:'horse',c:'censer',g:'cage',s:'glass',n:'moth',b:'iron',w:'wolf',m:'widow'
+  };
+  const dangers={s:'thorns',v:'curtain',l:'razor',p:'pendulum',t:'teeth',f:'furnace',h:'hooks',m:'mill'};
   const numbers = ['I','II','III','IV','V','VI','VII'];
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   function random(seed) {
     let v=seed+39473;
     return n=>{v=(Math.imul(v,1664525)+1013904223)>>>0; return Math.floor(v/4294967296*n)};
   }
+  const shadows=[
+    ['The Hanging Hall','Cradle Chamber','The Torn Stage','The Sickbed'],
+    ['Star Reader','The Black Pier','The Wreck','Salt Gallery'],
+    ['Organ Loft','The Last Rehearsal','Mirror Nave','The Fallen Curtain'],
+    ['The Lost Hour','Pendulum Gallery','The Kiln','Midnight Terminus'],
+    ['The Empty Veil','Rose Crypt','The Graft','The Thirsting Lily'],
+    ['Ghost Table','Trophy Chapel','The Last Dance','The Red Gallery'],
+    ['The Discarded','Bell Tower','Empty Portraits','Maker’s Loft']
+  ];
+  // Each household hunter has a signature attack that returns at the
+  // top of its wing. The first creature in the room takes the role.
+  const hunters={17:'The Hemmer',33:'The Cartographer',64:'The Cantor',81:'The Furnace Knight',
+    108:'The Briar Hound',128:'Lord Looking Glass',158:'The Key Collector'};
+  // When the paper tears, the same four walls expose an earlier night.
+  const memories={
+    9:['kth','A red thread unravels from the hem of my coat.'],
+    14:['ahh/Tc','Nell’s horses used to rock when nobody was here.'],
+    25:['lcn/s/nc','Kit left his shadow on the wrong side of the glass.'],
+    38:['pmh.p','The little ship sets sail without its captain.'],
+    48:['msn','I bow. My reflection keeps its eyes on me.'],
+    55:['csm.h','Something in the chandelier is beating time.'],
+    68:['kNct','She holds the last note until the glass gives way.'],
+    77:['bgt','The clock strikes thirteen. Something knocks back.'],
+    91:['abc/GB','A clock inside a clock. Both are counting down.'],
+    98:['pwn.s','A pulse moves through the roots.'],
+    106:['kwb.f','Two red stitches hold the wolf together.'],
+    117:['ls/wm/tc','Her shadow reaches out for my hand.'],
+    121:['msb.l','In this dance I must play both parts.'],
+    135:['bgw.p','The seventh place was set for a funeral.'],
+    145:['ctgn.t','Three hearts. I only remember making one.'],
+    154:['aTn/Sc/Wg','The bell calls every servant the house has kept.']
+  };
   const rooms=[];
   // Each six-room storey is exactly the same total width. Landings line up
   // even when a little bedroom meets a ballroom directly above it.
@@ -129,75 +205,35 @@ const House = (() => {
     if(row===0) widths.splice(0,5,750,1140,900,640,1000);
     let left=side>0?0:5640;
     for(let col=0;col<6;col++){
-      const i=rooms.length, w=widths[col], type=act.route[row%4][col];
-      const art=type==='z'?[1,2,3,1,0,2,3][chapter]:(row+col*3)%4;
+      const i=rooms.length, w=widths[col], script=act.route[row%4].split(' ')[col],type=script[0];
+      // Shuffle the eight sets in groups, avoiding back-to-back
+      // duplicates even at a landing. The Nursery excludes the toy rabbit.
+      const scene=[4,5,6,7,0,2,3,1, 6,0,7,5,2,4,1,3, 5,3,0,6,1,7,2,4][i%24];
+      const art=type==='z'?[1,2,3,1,0,2,3][chapter]:(scene+chapter)%4;
+      const ruined=chapter===0&&art===1||type==='z'||scene>=4;
       if(side<0) left-=w;
-      const room={i,chapter,row,col,type,art,side,w,h:height,left,top:top-height,base:top,
-        title:act.rooms[art], act, exit:side>0?w-42:42, entry:side>0?48:w-48};
+      const room={i,chapter,row,col,type,script,art,ruined,side,w,h:height,left,top:top-height,base:top,
+        memory:memories[i], title:(ruined?shadows[chapter]:act.rooms)[art], hunter:hunters[i], act, exit:side>0?w-42:42, entry:side>0?48:w-48};
       rooms.push(room);
       left+=side>0?w+26:-26;
     }
     top-=height+30;
   }
-  // Stepped routes across the room. Every occupied column starts low or has
-  // a neighbour one step lower. The second set of boards creates shortcuts.
-  const paths = [
-    [1,2,3,2,1,2,3],[2,1,2,3,2,1,2],[3,2,1,2,3,2,1],[1,2,1,2,3,2,1],
-    [1,2,3,3,2,1,2],[1,1,2,3,2,3,2],[2,3,2,1,2,3,2],[1,2,2,3,2,1,2],
-    [2,1,2,1,2,3,2],[1,2,3,2,3,2,1],[3,2,1,1,2,3,2],[1,2,1,2,1,2,3]
-  ];
+  const escortNames=['Nell','Kit','Iris','Otto','Ada','Edwin','the boy'];
+  const bodyguards=['Htt','NCn','sMm','Bgc','Wwg','Bwt','STw'];
   function layout(r){
-    const {w,h,i,type:t,side,chapter}=r, rng=random(937*i+113);
-    const platforms=[], targets=[], traps=[], enemies=[];
-    const n=Math.round((w-80)/146), gap=(w-104)/n, rise=h>420?101:90;
-    const px=val=>side>0?val:w-val;
-    const board=(j,y,kind='solid')=>{
-      const x=px(52+gap*(j+.5)), width=gap*(.71+rng(16)/100);
-      platforms.push({x,y:y*rise,width,kind,phase:j*1.84,home:x,level:y});
-    };
-    if(!i){
-      board(1,1);board(2,2);board(3,1);
-    } else if('azw'.includes(t)){
-      for(let j=0;j<n;j++) board(j,[1,2,1,2,3,2,1][j]);
-    } else {
-      const pattern=paths[rng(paths.length)];
-      for(let j=0;j<n;j++){
-        const lvl=pattern[j];
-        const kind=t==='f'&&j%2?'fray':chapter>0&&(j+i)%5===0?'slide':'solid';
-        board(j,lvl,kind);
-        if(lvl===3 || (lvl===1&&j%2===0&&(pattern[j-1]===2||(j+1<n&&pattern[j+1]===2)))) board(j,4-lvl);
-      }
-      if(h>440 && chapter>0){
-        const high=platforms.filter(b=>b.level===3);
-        if(high.length)board(Math.round(high[rng(high.length)].phase/1.84),4,'slide');
-      }
-    }
-    const order=platforms.map((_,i)=>i);
-    for(let j=order.length-1;j>0;j--){const k=rng(j+1);[order[j],order[k]]=[order[k],order[j]]}
-    const add=(kind,platform,number=0,x=0)=>targets.push({kind,platform,number,x,y:0,hp:3});
-    if(t==='p') add('knot',0);
-    if(t==='k') order.slice(0,5+Math.floor(chapter/2)).forEach(j=>add('knot',j));
-    if('smfg'.includes(t)) order.forEach(j=>add('star',j));
-    if(t==='b') order.slice(0,5+Math.floor(chapter/2)).forEach((j,k)=>add('bell',j,k+1));
-    if(t==='l'){
-      add('source',-1,0,px(94));
-      order.sort((a,b)=>Math.abs(platforms[b].x-r.entry)-Math.abs(platforms[a].x-r.entry)).slice(0,3+(chapter>2)).forEach(j=>add('wick',j));
-    }
-    if(t==='c') [0,1,2].forEach((v)=>add('chime',[0,Math.floor(n/2),n-1].map(j=>platforms.findIndex(p=>p.phase===j*1.84))[v],v+1));
-    const code=[];
-    for(let k=0;k<5+Math.floor(chapter/2);k++){
-      let d=1+rng(3); if(code.at(-1)===d)d=d%3+1;
-      code.push(d);
-    }
-    if(i && !'azwh'.includes(t)){
-      const count=i<3?1:Math.min(5,1+Math.floor(w/440)+Math.floor(chapter/3));
-      for(let j=0;j<count;j++) enemies.push([order[j%order.length],(j+chapter+i)%5]);
-      if(i>1 && t!=='c') traps.push({x:px(w*(.33+rng(32)/100)),kind:'pins'});
-      if(i>4 && !'gml'.includes(t))traps.push({x:w*.5,kind:'weight'});
-      if(chapter>1 && t!=='l' && t!=='m')traps.push({x:px(w*.79),kind:'steam'});
-    }
-    return {platforms,targets,traps,enemies,code};
+    const [cast,scenery='']=r.script.slice(1).split('.');
+    const at=f=>r.w*(r.side>0?f:1-f);
+    const waves=cast?cast.split('/').map(group=>[...group]):[];
+    const traps=[...scenery].map((code,j)=>{
+      const where=scenery.length===1?.52+(r.i%3-1)*.067:.33+j*.35;
+      return {kind:dangers[code],x:at(where),phase:(r.i%5)*.58+j*2};
+    });
+    // A gauntlet has a third threat near the far door. In hush rooms the
+    // mirror turns hostile when the player runs under its gaze.
+    if(r.type==='q')traps.push({kind:'teeth',x:at(.84),phase:1.3});
+    return {waves,traps};
   }
-  return {rooms,acts,layout,intro,ending,weapons,gifts,clamp,names,numbers,random};
+  return {rooms,acts,layout,intro,ending,weapons,gifts,clamp,names,numbers,random,forms,dangers,escortNames,bodyguards};
 })();
 if(typeof module!=='undefined')module.exports=House;

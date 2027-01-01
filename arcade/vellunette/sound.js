@@ -91,6 +91,10 @@ const Sound=(()=>{
       case 'jump':air(440,2100,.28,.085);tone(142,385,.155,.045);break;
       case 'step':air(485+Math.random()*270,147,.125,.138);tone(106,55,.084,.05);break;
       case 'land':air(650,74,.25,.24);tone(117,42,.18,.092);break;
+      case 'whisper':air(560,2840,.57,.093);tone(220,370,.37,.022);break;
+      case 'thread':air(340,5800,.235,.22);tone(120,910,.29,.073);metal(1178,.032,.54);break;
+      case 'thud':air(420,72,.48,.32);tone(94,29,.51,.35);tone(137,51,.18,.13,.054);break;
+      case 'lunge':air(2600,122,.35,.32);tone(201,38,.28,.14);break;
       case 'dash':air(2760,160,.42,.28);tone(280,40,.24,.1);break;
       case 'attack':air(620,4200,.21,.26);tone(530,81,.135,.08);break;
       case 'spit':air(1250,290,.32,.15);tone(880,221,.21,.046);break;

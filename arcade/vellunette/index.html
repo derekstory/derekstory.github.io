@@ -8,7 +8,7 @@
   <meta name="description" content="Follow six scarlet threads into a haunted dollhouse in this illustrated horror platformer.">
   <link rel="icon" href="mark.svg">
   <link rel="preload" as="image" href="art/cover.webp">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body data-screen="title">
   <canvas aria-label="Vellunette, a haunted dollhouse platformer"></canvas>
@@ -33,17 +33,18 @@
     <button id="skip">Skip &nbsp; ›</button>
   </section>
   <section id="hud" hidden>
-    <div id="stats"><div id="health"></div><div id="equip"></div></div>
+    <div id="stats"><div id="health"></div><div id="equip"></div>
+      <div id="gauges" aria-hidden="true"><i id="dashGauge"></i><i id="threadGauge"></i></div></div>
     <div id="room"><span id="where"></span><span id="objective"></span><div id="boss" hidden><i></i></div></div>
     <p id="tip"></p>
     <div id="touch">
       <div>
         <button aria-label="Left" data-key="left">‹</button><button aria-label="Right" data-key="right">›</button>
-        <button aria-label="Drop" data-key="down">↓</button>
+        <button aria-label="Creep or plunge" data-key="down">↓</button>
       </div>
       <div>
         <button aria-label="Swap weapon" data-key="swap">⇄</button>
-        <button aria-label="Use bell" data-key="use">Hand</button>
+        <button aria-label="Thread pull" data-key="use">Pull</button>
         <button aria-label="Dash" data-key="dash">»</button>
         <button aria-label="Attack" data-key="attack"><svg viewBox="0 0 32 32"><path d="M6 22 21 4 29 2 26 10 10 25M3 16 16 28M2 30 9 22"/></svg></button>
         <button aria-label="Jump" data-key="jump">↑</button>
@@ -63,10 +64,10 @@
   </div>
   <div id="shade" hidden><article id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></article></div>
   <div id="storage" hidden>Storage unavailable · progress lasts this session</div>
-  <script src="house.js"></script>
-  <script src="play.js"></script>
-  <script src="sound.js"></script>
-  <script src="paint.js"></script>
-  <script src="game.js"></script>
+  <script src="house.js?v=2"></script>
+  <script src="play.js?v=2"></script>
+  <script src="sound.js?v=2"></script>
+  <script src="paint.js?v=2"></script>
+  <script src="game.js?v=2"></script>
 </body>
 </html>
