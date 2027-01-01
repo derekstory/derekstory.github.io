@@ -25,6 +25,22 @@ body[data-page="home"] .to-arcade {
   right: max(var(--edge), env(safe-area-inset-right));
   bottom: max(3vh, env(safe-area-inset-bottom));
 }
+/* Stillwind fills the slot label after binding its controls. Keep the
+   title layout steady until the scripts arrive on a cold connection. */
+#game:has(#slotName:empty) #painting {
+  background-image: url("stillwind/art/cover.webp");
+}
+#game:has(#slotName:empty) :is(#tools, #saveSlots, .titleActions) {
+  visibility: hidden;
+}
+#title:has(#slotName:empty) .titleActions::before {
+  content: "Loading…";
+  position: absolute;
+  visibility: visible;
+  color: var(--gold);
+  font: 500 16px var(--sans);
+  letter-spacing: .12em;
+}
 @media (max-width: 650px), (max-height: 500px) {
   .to-arcade { min-height: 35px; font-size: 13px; padding: 0 11px }
   #title .note { display: none }
