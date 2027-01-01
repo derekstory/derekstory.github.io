@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#090d14">
+  <title>Vellunette · A Bell for Silas</title>
+  <meta name="description" content="Follow six scarlet threads into a haunted dollhouse in this illustrated horror platformer.">
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" as="image" href="art/cover.webp">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+  <canvas aria-label="Vellunette, a haunted dollhouse platformer"></canvas>
+  <main id="title">
+    <a class="arcade" href="../" aria-label="Return to the Arcade">← &nbsp; Arcade</a>
+    <div id="menu">
+      <svg id="crest" viewBox="0 0 240 50" aria-hidden="true">
+        <path d="M0 32h77l12-6 8 6-8 6-12-6M240 32h-77l-12-6-8 6 8 6 12-6M103 36h34m-37 4h40m-34-8a14 14 0 0 1 28 0zM120 18v-6m-5-1h10M118 7l2-6 2 6M88 32h-8m80 0h-8"/>
+      </svg>
+      <h1>Vellunette</h1>
+      <div class="sub">A Bell for Silas</div>
+      <nav>
+        <button id="continue" hidden>Continue</button>
+        <button id="begin">Begin story</button>
+        <button id="guide">How to play</button>
+      </nav>
+    </div>
+    <div class="note">Headphones recommended</div>
+  </main>
+  <section id="film" hidden>
+    <p id="subtitle"></p>
+    <button id="skip">Skip &nbsp; ›</button>
+  </section>
+  <section id="hud" hidden>
+    <div id="stats"><div id="health"></div><div id="equip"></div></div>
+    <div id="room"><span id="where"></span><span id="objective"></span><div id="boss" hidden><i></i></div></div>
+    <p id="tip"></p>
+    <div id="touch">
+      <div>
+        <button aria-label="Left" data-key="left">‹</button><button aria-label="Right" data-key="right">›</button>
+        <button aria-label="Drop" data-key="down">↓</button>
+      </div>
+      <div>
+        <button aria-label="Swap weapon" data-key="swap">⇄</button>
+        <button aria-label="Use bell" data-key="use">Hand</button>
+        <button aria-label="Dash" data-key="dash">»</button>
+        <button aria-label="Attack" data-key="attack"><svg viewBox="0 0 32 32"><path d="M6 22 21 4 29 2 26 10 10 25M3 16 16 28M2 30 9 22"/></svg></button>
+        <button aria-label="Jump" data-key="jump">↑</button>
+      </div>
+    </div>
+  </section>
+  <div id="tools">
+    <button id="mute" aria-label="Mute sound" title="Sound (M)">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path id="cross" d="m16 9 6 6m-6 0 6-6"/></svg>
+    </button>
+    <button id="full" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+      <svg viewBox="0 0 24 24"><path d="M10 4H4v6m10-6h6v6M4 14v6h6m10-6v6h-6"/></svg>
+    </button>
+    <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden>
+      <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>
+    </button>
+  </div>
+  <div id="shade" hidden><article id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></article></div>
+  <div id="storage" hidden>Storage unavailable · progress lasts this session</div>
+  <script src="house.js"></script>
+  <script src="play.js"></script>
+  <script src="sound.js"></script>
+  <script src="paint.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
