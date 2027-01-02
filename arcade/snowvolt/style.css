@@ -263,7 +263,7 @@ h4{color:var(--sky);font-size:1.55em}
   nav{width:80%}
   body[data-page=title] main::before{background-position:64% 28%}
 }
-/* Four-rider field, split times and race instruments */
+/* Field, split times and race instruments */
 .field-info,.field,.ranking>div{display:flex;align-items:center;justify-content:space-between}
 .field-info{font-size:.83em}
 .field-info span{color:#fff}
@@ -316,4 +316,70 @@ h4{color:var(--sky);font-size:1.55em}
   #route em{width:10px;height:10px}
   #clock{top:calc(var(--edge) + 30px);font-size:10px}
   #route{height:25px}
+}
+
+/* Ten-rider career. The featured rival occupies the full left column. */
+.face.champ,#burst aside .face.champ,#burst.crash aside .face.champ{background-image:url(art/champions.webp);background-size:400% 200%;background-position-y:0}
+#burst.crash aside .face.champ{background-position-y:100%}
+.field{display:grid;grid-template-columns:2.12fr repeat(4,1fr);gap:.32em}
+.field>div{width:100%;border:1px solid #afcded;border-radius:.27em}
+.field>div:first-child{grid-row:1/3;border-color:var(--gold)}
+.field>div:first-child .face{width:100%}
+.field b{font-size:clamp(8px,1.23vmin,14px)}
+.field>div:first-child b{font-size:clamp(11px,1.74vmin,22px);color:var(--gold)}
+.team{grid-template-columns:repeat(5,1fr);gap:min(1vh,.64vw)}
+.team .tile{height:auto;aspect-ratio:.77}
+.team .tile .face{aspect-ratio:1;height:auto}
+.team .tile span{font-size:clamp(9px,1.28vw,15px)}
+.team .tile>svg{font-size:clamp(8px,1vw,13px);padding:2px}
+.ranking{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-template-columns:1fr 1fr;gap:.22em .46em}
+.ranking>div{display:grid;grid-template-columns:3.06em 2.37em 1fr;gap:0 .32em;font-size:clamp(10px,1.72vmin,18px);margin:0;padding:.33em .47em;line-height:1.12}
+.ranking .face,.ranking b{grid-row:1/3;width:100%}
+.ranking .face{grid-column:2}
+.ranking b{grid-column:1;font-size:.92em}
+.ranking span{grid-column:3;font:700 .89em/1 Arial,sans-serif;margin-left:0;opacity:.84}
+#coach{max-width:43%}
+.touch #coach{max-width:none}
+#route em{width:8px;height:8px;border:1px solid var(--ink)}
+#power,#warning{filter:drop-shadow(0 2px 4px #03122e70);font:italic 900 clamp(11px,2.04vmin,23px) var(--sport);text-transform:uppercase}
+#power{left:var(--edge);top:calc(var(--edge) + 11vmin + 12px);transform:skew(-7deg);background:#0a1c39ec;color:#64fff8;border-left:.32em solid currentColor;padding:.36em .64em}
+#power.pulse{color:#e0a1ff}
+#warning{left:50%;top:17%;translate:-50%;background:#c22a17ed;transform:skew(-9deg);padding:.38em 1.16em;white-space:nowrap;color:#fff;border-bottom:.2em solid #ffe638}
+#warning.tow{background:#091832;color:#7bfaff;border-color:currentColor}
+#warning.sprint{background:var(--gold);color:var(--ink);border-color:var(--ink)}
+#warning:empty,#power:empty{display:none}
+#burst.plunge strong{font-size:.79em}
+#burst section b{white-space:nowrap;font-size:.335em}
+#photo{position:fixed;inset:0;pointer-events:none;font:italic 1000 min(6vw,9vh)/1 var(--sport);text-transform:uppercase;--accent:#67eaff}
+#photo.winner{--accent:#ffdf27}
+#photo section{position:absolute;top:40%;right:5%;text-align:right;rotate:-5deg;animation:arrival .7s .24s both}
+#photo aside{width:5.3em;height:1.38em;position:relative;margin:-1.38em -.22em .04em auto;overflow:hidden;clip-path:polygon(12% 7%,100% 0,94% 100%,0 94%);background:var(--accent);transform:skew(-10deg)}
+#photo aside .face{width:100%;margin-top:-28%;clip-path:inset(30% 0 47%)}
+#photo section::before{content:'';position:absolute;z-index:-1;inset:-6% -40% -6% -15%;background:linear-gradient(106deg,transparent 11%,#04132be8 43%,#071631f5 78%);border-bottom:.058em solid var(--accent);clip-path:polygon(25% 0,100% 0,100% 100%,0 100%,12% 66%,3% 69%)}
+#photo small,#photo span{display:block;font-size:.29em;padding:.41em .1em;letter-spacing:.055em}
+#photo span{font-size:.32em}
+#photo strong{display:block;letter-spacing:-.055em;font-size:1.14em;color:var(--accent);text-shadow:.053em .064em 0 #091632;paint-order:stroke fill;-webkit-text-stroke:.082em var(--ink)}
+@keyframes arrival{0%{opacity:0;translate:150%}64%{opacity:1;translate:-7%}100%{translate:0}}
+@media(max-aspect-ratio:1/1){
+  #photo{font-size:10vw}
+  #photo section{top:22%}
+  #rank small{font-size:2.1vw}
+  #power{font-size:clamp(9px,2.7vw,14px);top:calc(var(--edge) + 11vw)}
+  #warning{top:25%;font-size:2.85vw}
+  #burst section b{font-size:2.72vw}
+  .ranking>div{padding:.23em;gap:.18em;font-size:min(2.84vw,1.63vh)}
+  .ranking+.stats div{padding:.23em 0}
+  .field b{font-size:clamp(7px,1.87vw,11px)}
+  .team .tile span{font-size:clamp(8px,2.28vw,16px)}
+  .guide{font-size:clamp(10px,1.68vh,16px)}
+  .guide b{min-width:5em}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .ranking>div{font-size:2.52vh;padding:.13em .31em}
+  .ranking+.stats div{padding:.34em 0}
+  .team .tile{aspect-ratio:.83}
+  .team .tile span{font-size:2.28vh}
+  #warning{top:26%}
+  .guide{font-size:3vh;gap:.95vh}
+  .field b{font-size:2vh}
 }

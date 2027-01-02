@@ -17,7 +17,7 @@ function makeRider(size=540) {
   const ink=0x0c1326,white=0xf4f7ff,metal=0x8298ad;
   const colors=Snow.riders.map(row=>row.slice(1).map(c=>parseInt(c.slice(1),16)));
   const bases=Snow.boards.map(b=>parseInt(b[2].slice(1),16));
-  const pants=[0x22293f,0x53344f,0x152730,0x292433,0x24213e,0x191b29];
+  const pants=[0x22293f,0x53344f,0x152730,0x292433,0x24213e,0x191b29,0x22334a,0x23282b,0x28193c,0x212849];
   let project,night;
   function shade(color,k,rim) {
     // Amber key, cool skylight and a fine blue edge on backlit cloth.
@@ -99,28 +99,39 @@ function makeRider(size=540) {
   }
   return function draw(out,x,y,height,id,deck,pose){
     const [shell,trim,hair,skin]=colors[id],base=bases[deck],pant=pants[id];
-    const {t,lean,air,rail,crash=0,squash=0,lip=0,speed=35}=pose;
+    const {t,lean,air,rail,crash=0,squash=0,lip=0,speed=42,tumble=0,cut=0,celebrate=0}=pose;
     night=pose.night;
-    const j=air?.trick;
+    const j=air?.trick,key=j?.key;
     const phase=j?j.t/j.len:0,angle=turn*(phase-.055*sin(turn*phase));
     const tuck=j?sin(PI*phase):0,side=j?.dir||1;
-    const twist=j?({spin:1,cork:2,misty:1,rodeo:1}[j.key]||0)*angle*side:0;
-    const flip=j?({front:-1,back:1,cork:-1,rodeo:1,misty:-1}[j.key]||0)*angle:0;
+    // Hold contact in the middle of the pose, then release before touchdown.
+    const target=Snow.tricks[key]?.[2],grip=target?min(1,tuck*1.47)**2:0;
+    const [handSide,gx,gz]=target||[0,0,0];
+    const shift=key==='shifty'?tuck*side:0,method=key==='method'?grip:0;
+    const tweak=grip*handSide,tip=abs(gx)>.8?tweak:0;
+    const reveal=key==='indy'?2.3*grip:key==='nose'?-.62*grip:tweak*.62;
+    const twist=({spin:1,cork:2,misty:1,rodeo:1,seven:2}[key]||0)*angle*side+shift*1.49+reveal;
+    const flip=({front:-1,back:1,cork:-1,rodeo:1,misty:-1}[key]||0)*angle;
+    const barrel=key==='wildcat'?-angle:key==='lincoln'?angle:0;
     const bank=air?sin(PI*air.t/air.duration):0;
-    const rot=rail?.09:.91-lean*.47-.46*bank+.065*sin(t*3.7+id);
+    const rot=rail?.09:(.91-lean*.47-.46*bank+.065*sin(t*3.7+id))*(1-cut)+cut*3.39;
     const weight=abs(lean),pace=min(1,speed/45);
-    const load=.11*weight+.17*tuck+.16*squash+.05*lip+.062*pace;
+    const load=.11*weight+.17*tuck+.16*squash+.05*lip+.062*pace+.075*grip;
     const style=cos(id*2.44),balance=sin(t*3.2+id)*.053;
-    const hip=[-.146+lean*.074,.726+style*.016+.019*sin(t*8.5+id)-load,.082+.075*lean];
-    const bodyYaw=-.155+style*.16+lean*.22-.28*bank;
-    const body=(x,y,z)=>add(hip,roll(pitch(yaw([x,y,z],bodyYaw),-.215-.23*tuck-.12*weight),-.377-.29*pace-.34*lean+balance));
+    const hip=[-.146+lean*.074+.136*grip+.106*tip,.726+style*.016+.019*sin(t*8.5+id)-load,.082+.075*lean-.08*grip];
+    const bodyYaw=-.155+style*.16+lean*.22-.28*bank-shift*1.9-tweak*.46;
+    const bend=(-.377-.29*pace-.34*lean+balance)*(1-grip)*(1-.78*cut)-tip*.98-tweak*.14;
+    const fold=(-.215-.23*tuck-.12*weight)*(1-grip)+Math.sign(gz)*.77*grip;
+    const body=(x,y,z)=>add(hip,roll(pitch(yaw([x,y,z],bodyYaw),fold),bend));
     const head=body(.033,.741,-.089);
-    const gaze=-rot-1.115+.27*lean+.22*bank+balance;
+    const gaze=(-rot-1.115+.27*lean+.22*bank+balance-shift*1.43-tweak*.55)*(1-cut)-.49*cut;
     const hat=(x,y,z)=>add(head,yaw(pitch([x,y,z],-.045),gaze));
     project=p=>{
       let q=add(p,[0,-.78,0]);
       q=yaw(pitch(q,lean*.24),rot+twist);
-      q=roll(pitch(q,flip+.15*bank+.27*lip),lean*.095+(j?.key==="misty"?-.94:.37)*tuck*side+crash*1.54);
+      const cant=target?-.09*tweak-.72*tip-.57*method+(key==='indy'?.31*grip:0):(key==='misty'?-.94:.37)*tuck*side;
+      q=roll(pitch(q,flip+.15*bank+.27*lip+method*1.09+tumble*.72),
+        lean*.095+cant+crash*1.54+barrel+tumble);
       q=pitch(q,.315);
       return [size/2+q[0]*133*scaleFactor,size/2-q[1]*133*scaleFactor,q[2]*133*scaleFactor];
     };
@@ -166,8 +177,12 @@ function makeRider(size=540) {
       const shoulder=body(s*.217,.471,0);
       const elbow=body(s*.455,.221+s*lean*.2+.209*s+.065*bank,.051-s*.102);
       const reach=body(s*.687,.105+s*lean*.22+.085*sin(t*5+s+id)+.27*bank+.311*s+.13*style,-.014-s*.11);
-      const hand=mix(reach,[s*.589,.035,-.146],s===side?tuck:0);
-      const arm=mix(elbow,mix(shoulder,hand,.55),s===side?tuck*.92:0);
+      const hold=s===handSide?grip:0;
+      const out=add(reach,[s*.09*grip,.315*grip+.14*abs(shift),0]);
+      const punch=celebrate*(s===1?1:.29);
+      const hand=mix(mix(out,[gx,.058,gz],hold),body(s*.55,.992+.044*sin(t*10),-.09),punch);
+      const middle=mix(shoulder,hand,.5);
+      const arm=mix(mix(elbow,add(middle,[s*.133,.035,gz<0?-.175:.175]),hold),body(s*.466,.67,-.1),punch);
       sleeve(shoulder,arm,[[-.22,0,0],[-.13,.082,.082,shell],[.13,.108,.105,shell],[.3,.096,.099,shell],
         [.4,.101,.097,shell],[.47,.099,.096,white],[.52,.095,.093,ink],[.73,.091,.087,shell],
         [.89,.098,.092,shell],[1.05,.084,.087,shell],[1.1,0,0,shell]]);
@@ -207,6 +222,11 @@ function makeRider(size=540) {
       }
     }
     for(const s of [-1,1]){
+      if(id===8)for(let n=0;n<4;n++){
+        const start=hat(.035*s,.129,.07),mid=hat(s*(.067+n*.012),.2,.235);
+        const tip=hat(s*(.11+n*.027),-.03+.068*sin(t*8+n),.45+n*.032);
+        pipe(start,mid,.038,.031,hair,6);pipe(mid,tip,.031,.011,hair,6);
+      }
       if(id===1)pipe(hat(s*.079,.122,0),hat(s*.113,.223,.012),.052,0,white,5);
       if(id===3)for(let i=0;i<5;i++)pipe(hat(s*.044,.121,i*.024),hat(s*(.15+i*.009),.068,.121+i*.038),.031,.021,hair);
     }

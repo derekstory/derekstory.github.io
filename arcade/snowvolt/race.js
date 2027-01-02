@@ -8,7 +8,11 @@ const Snow = (() => {
     ['Kai','#0d302f','#25ffbf','#00878c','#e19d76'],
     ['Jett','#ff7815','#fff9e3','#312334','#a25431'],
     ['Luna','#7938df','#d6afff','#e5e9ff','#ffd2bf'],
-    ['Akuma','#231834','#ff1533','#c51026','#edb199']
+    ['Akuma','#231834','#ff1533','#c51026','#edb199'],
+    ['Sora','#13dcfc','#182c58','#f8feff','#e9b185'],
+    ['Koa','#b7fb20','#202232','#3a2020','#c58659'],
+    ['Nova','#e51285','#a185ff','#672297','#784225'],
+    ['Ash','#1868ff','#ff7900','#ffbd4a','#edbd87']
   ];
   const boards = [
     ['Spark','All-rounder with quick recovery after a fall.','#ffda00'],
@@ -20,20 +24,23 @@ const Snow = (() => {
   ];
   // Lateral positions are fractions of the new half-width. The wider piste
   // fits three separate lines through a section, even at a banked turn.
-  const width=1.4, cruise=35;
+  const width=1.42, cruise=42;
+  const color=id=>id===0||id>5?riders[id][1]:boards[id][2];
+  const riderLimit=wins=>wins===courses.length?riders.length-1:wins;
   const airtime={snow:1.22,rail:1.96,ramp:3.08};
   const reach={ramp:.265,pad:.223,rail:.202,barrier:.166};
   const courses = [
     // R ramp, G grind rail, B boost pad. Digits are lines from left (0) to right (4).
-    ['Bluebird Peak','summit',33.95,'R2 G1 R3 B2 G3 R1 R2 G3 B1 R2'],
-    ['Petal Pass','sakura',37.6,'G2 R3 B1 R0 G2 R4 G3 R1 B3 R2 G1 R3'],
-    ['Glacier Bay','harbor',39.6,'R1 G3 G2 R0 B2 G4 R3 G1 R2 G4 B1 R0 G2 R3'],
-    ['Neon Heights','city',41.2,'B3 R1 G0 R2 R4 G2 B0 R2 G3 R1 G0 R3 B4 G2 R1'],
-    ['Eclipse Ridge','eclipse',43.1,'R2 G4 R1 G0 B2 R4 G2 R0 R3 G1 B3 G4 R2 G0 R3 G1 R2']
+    ['Bluebird Peak','summit',40.5,'R2 G1 R3 B2 G3 R1 R2 G3 B1 R2 G1 B3 R2 R0 G2 R4 B2 R1 G3 R2'],
+    ['Petal Pass','sakura',44.4,'G2 R3 B1 R0 G2 R4 G3 R1 B3 R2 G1 R3 G4 R2 B0 G2 R4 R1 G3 B2 R3 G1 R2'],
+    ['Glacier Bay','harbor',46.5,'R1 G3 G2 R0 B2 G4 R3 G1 R2 G4 B1 R0 G2 R3 B4 G2 R0 G1 B3 R4 R2 G0 R3 G2 R1'],
+    ['Neon Heights','city',48.4,'B3 R1 G0 R2 R4 G2 B0 R2 G3 R1 G0 R3 B4 G2 R1 G3 R2 B0 R3 G4 R2 G1 B2 R4 G3 R0 R2'],
+    ['Eclipse Ridge','eclipse',50.3,'R2 G4 R1 G0 B2 R4 G2 R0 R3 G1 B3 R1 G2 R4 G3 B1 R2 B4 G1 R0 G3 R2 G4 B2 R0 G1 R3 R1 G4 R2']
   ].map(([name,art,pace,route],id)=>{
-    const sections=[];
-    let d=96;
-    route.split(' ').forEach(([code,line],i)=>{
+    const sections=[],cliffs=[],pickups=[];
+    let d=118;
+    const gates=route.split(' ');
+    gates.forEach(([code,line],i)=>{
       const x=(+line-2)*.365;
       const type={R:'ramp',G:'rail',B:'pad'}[code];
       const sign=Math.sign(x)||(i%2?1:-1);
@@ -49,13 +56,42 @@ const Snow = (() => {
       }
       sections.push(section);
       // Leave room to land a boosted jump and set up for the next feature.
-      d+=code==='R'?201-id*3:code==='G'?138-id*2:112-id*2;
+      const gap=code==='R'?249-id*3:code==='G'?169-id*2:138-id*2;
+      // Insert the cutaways between gates. At least 74% of the half-width on
+      // the exposed side is always safe, including the outermost racing line.
+      if((i%4===2&&i<gates.length-1)||i===gates.length-2){
+        const side=(cliffs.length+id)%2?-1:1;
+        cliffs.push({side,start:d+(code==='G'?63:28),end:d+gap-24});
+      }
+      if(i%2===0){
+        const type=pickups.length%2?'shield':'pulse';
+        pickups.push({type,d:d+gap*.58,x:i===0?0:clamp(x*.67,-.54,.54)});
+      }
+      d+=gap;
     });
-    return {id,name,art,pace,sections,items:sections.flat(),length:d+42,route:sections.map(row=>row[0])};
+    return {id,name,art,pace,sections,cliffs,pickups,items:sections.flat(),length:d+54,route:sections.map(row=>row[0])};
   });
+  function edge(cliff,d){
+    return 1.02-.245*clamp(Math.min(d-cliff.start,cliff.end-d)/17,0,1);
+  }
+  // A family advances once per take, including across jumps. Each button
+  // has its own rhythm so switching buttons never resets the other queues.
+  const cycles={
+    back:['back','indy','wildcat','method'],
+    front:['front','nose','lincoln','tail'],
+    spin:['spin','shifty','stalefish','seven'],
+    rodeo:['rodeo','melon','wildcat','indy'],
+    cork:['cork','tail','lincoln','nose'],
+    misty:['misty','stalefish','seven','shifty']
+  };
   const tricks={
     back:['Backflip',.59],front:['Frontflip',.58],spin:['360 Spin',.46],
-    rodeo:['Rodeo',.64],cork:['Cork 720',.64],misty:['Misty',.61]
+    rodeo:['Rodeo',.64],cork:['Cork 720',.64],misty:['Misty',.61],
+    // A grab target specifies which hand and the board-local X/Z coordinates.
+    indy:['Indy Grab',.67,[-1,-.064,-.137]],method:['Method',.72,[1,.12,.14]],
+    nose:['Nose Grab',.69,[1,.865,0]],tail:['Tail Grab',.69,[-1,-.865,0]],
+    melon:['Melon',.65,[1,.045,.14]],stalefish:['Stalefish',.68,[-1,-.04,.14]],
+    wildcat:['Wildcat',.66],lincoln:['Lincoln Loop',.69],shifty:['Shifty',.56],seven:['720 Spin',.63]
   };
   function readProgress(data) {
     const num=(n,max)=>Number.isInteger(n)?clamp(n,0,max):0;
@@ -64,10 +100,11 @@ const Snow = (() => {
       const b=rows?.[i];
       return {time:Number.isFinite(b?.time)&&b.time>0?b.time:0,style:num(b?.style,1e9)};
     });
-    // Keep original times on file separately as the new courses are longer.
-    const best=records(data?.layout===2?data.best:null);
-    const classic=records(data?.layout===2?data.classic:data?.best);
-    return {layout:2,wins,best,classic,rider:num(data?.rider,wins),board:num(data?.board,wins),muted:!!data?.muted};
+    // Never pit a record from one course length against another.
+    const best=records(data?.layout===3?data.best:null);
+    const sprint=records(data?.layout===2?data.best:data?.sprint);
+    const classic=records(data?.layout>=2?data.classic:data?.best);
+    return {layout:3,wins,best,sprint,classic,rider:num(data?.rider,riderLimit(wins)),board:num(data?.board,wins),muted:!!data?.muted};
   }
   function complete(save,race) {
     if(!race.finished || race.recorded || race.course.id>save.wins)return false;
@@ -79,7 +116,7 @@ const Snow = (() => {
     return false;
   }
   function lineup(player,index){
-    return riders.map((_,i)=>(i+index+1)%riders.length).filter(id=>id!==player).slice(0,3);
+    return riders.map((_,i)=>(i+index+1)%riders.length).filter(id=>id!==player);
   }
   function order(s){
     return [s,...s.rivals].sort((a,b)=>{
@@ -89,15 +126,17 @@ const Snow = (() => {
   }
   function create(save,index,solo=false) {
     if(!courses[index] || index>save.wins)throw Error('Course locked');
+    const grid=[[-.68,0],[.68,0],[-.87,6.6],[-.303,6.6],[.303,6.6],[.87,6.6],[-.64,16],[.02,16],[.64,16]];
     const rivals=solo?[]:lineup(save.rider,index).map((rider,slot)=>({
-      rider,slot,x:[.305,-.592,.757][slot],dist:0,speed:[16,18,15][slot],
-      air:null,rail:null,lean:0,boost:0,next:0
+      rider,slot,x:grid[slot][0],dist:grid[slot][1],speed:19+(slot*7%9)*.85,
+      air:null,rail:null,lean:0,boost:0,next:0,stun:0
     }));
     return {
       course:courses[index],solo,rider:save.rider,board:save.board,rivals,
-      x:solo?0:-.14,vx:0,speed:14,dist:0,time:0,
+      x:0,vx:0,speed:18,dist:0,time:0,
       boost:0,charge:0,streak:0,score:0,landed:0,grinds:0,falls:0,air:null,rail:null,
-      crash:0,cool:0,squash:0,finished:false,events:[],lastAction:'',next:0,pending:null,fx:null,contact:null
+      crash:0,cool:0,squash:0,finished:false,events:[],lastAction:'',next:0,pending:null,fx:null,contact:null,
+      cursors:{},pickup:0,shield:false,power:null,rescue:null,drops:0,invincible:0
     };
   }
   function event(s,type,text='',sub='',power=1){
@@ -107,10 +146,64 @@ const Snow = (() => {
   }
   function boost(s,t,power) {
     s.boost=Math.min(5,Math.max(0,s.boost)*.55+t*(s.board===1?1.35:1));
-    s.charge=power*1.2+(s.board===5?Math.min(s.streak,6)*1.8:0);
+    s.charge=power*1.25+(s.board===5?Math.min(s.streak,6)*1.8:0);
     s.speed=Math.max(s.speed,cruise+s.charge*.83);
   }
+  function power(s,type,label){
+    s.power={type,label,start:s.time};
+    event(s,type);
+  }
+  function collect(s,it){
+    if(it.type==='shield'){
+      s.shield=true;
+      power(s,'shield','Shield armed');
+    }else{
+      let hits=0;
+      for(const r of s.rivals){
+        if(!r.finishTime&&Math.abs(r.dist-s.dist)<56){
+          r.stun=1.36;r.speed*=.58;r.boost=0;hits++;
+        }
+      }
+      boost(s,2.4,Math.max(18,s.charge/1.25));
+      power(s,'pulse',hits?'Pulse • '+hits+' slowed':'Pulse boost');
+    }
+  }
+  function guard(s){
+    if(!s.shield)return false;
+    s.shield=false;
+    power(s,'block','Shield save!');
+    s.invincible=1.2;
+    return true;
+  }
+  const rescueTime=2;
+  function plunge(s,side) {
+    s.pending=null;
+    if(guard(s)){
+      s.x=side*.66;s.vx=-side*1.46;return;
+    }
+    s.rescue={side,start:s.time,x:s.x};
+    s.fx=s.contact=s.power=null;
+    s.streak=s.charge=s.boost=0;
+    s.falls++;s.drops++;s.speed=9;
+    s.vx=0;
+    event(s,'plunge','Over the edge!','Rescue line deployed');
+  }
+  function recover(s,dt){
+    const f=s.rescue,age=s.time-f.start;
+    // Keep the pack moving and always return to a feature-free portion of
+    // the same ledge. Re-entry costs time without skipping a gate.
+    s.speed=age<1?6:6+(age-1)*21;
+    s.dist+=dt*s.speed;
+    if(age>=1.04&&!f.hooked){
+      f.hooked=true;s.x=0;event(s,'hook');
+    }
+    if(age>=rescueTime){
+      s.rescue=null;s.invincible=1.15;s.squash=.25;
+      s.speed=cruise*.74;event(s,'return','Back in!','Ride the center line');
+    }
+  }
   function crash(s,reason) {
+    if(guard(s))return;
     s.crash=s.board===0?.54:.84;
     s.streak=s.charge=s.boost=0;
     s.falls++;
@@ -148,10 +241,10 @@ const Snow = (() => {
     const mix=new Set(moves).size;
     const points=(n*100+50*(mix-1))*n*Math.min(s.streak,5);
     s.score+=points;
-    const prefix=['','', 'Double ', 'Triple ', 'Quad ', 'Penta '][n]??n+'× ';
-    const label=mix>1?n+'× Combo':prefix+tricks[moves[0]][0];
+    const label=n>1?n+'× Combo':tricks[moves[0]][0];
+    const highlight=moves.findLast(k=>tricks[k][2])||moves.at(-1);
     boost(s,source==='snow'?.58:1.1+n*.53+.24*(mix-1),source==='snow'?6:9+n*2.7+mix);
-    event(s,'boost',label,'+'+points+'   •   '+s.streak+' streak',n);
+    event(s,'boost',label,(n>1?tricks[highlight][0]+'  •  ':'')+'+'+points+'  •  '+s.streak+' streak',n);
   }
   function moveFor(action,dir){
     return dir?{back:'rodeo',front:'cork',spin:'misty'}[action]:action;
@@ -168,10 +261,12 @@ const Snow = (() => {
       }
     }
     if(action && !a.trick && (pressed||a.delay<=0)){
-      const key=moveFor(action,dir),len=tricks[key][1]*(s.board===4?.8:1);
+      const family=moveFor(action,dir),moves=cycles[family],cursor=s.cursors[family]||0;
+      const key=moves[cursor],len=tricks[key][1]*(s.board===4?.8:1);
       // Holding chains whole rotations. A fresh tap commits even on the descent.
       if(pressed || a.duration-a.t>=len-.024){
-        a.trick={key,t:0,len,dir:dir||1};event(s,'spin');
+        s.cursors[family]=(cursor+1)%moves.length;
+        a.trick={key,t:0,len,dir:dir||1};event(s,tricks[key][2]?'grab':'spin');
       }
     }
     if(a.t>=a.duration)land(s);
@@ -180,11 +275,12 @@ const Snow = (() => {
     if(r.finishTime)return;
     const {course,time}=s, {slot,dist}=r;
     const row=course.sections[r.next];
-    const lane=(r.next+slot)%3;
+    const lane=(r.next*(1+slot%2)+slot)%3;
     const feature=row?.[lane];
     // Riders take turns on each line. Split around a blocked lane and
     // come back together at the next jump.
-    let goal=feature?.x??[.28,-.54,.65][slot];
+    let goal=feature?.x??(slot%5-2)*.33;
+    if(feature?.type==='ramp'||feature?.type==='pad')goal+=(Math.floor(slot/3)-1)*.114;
     if(feature?.type==='barrier'){
       goal=clamp(goal+(goal<0?1:-1)*.27,-.91,.91);
     }
@@ -196,9 +292,11 @@ const Snow = (() => {
         goal+=.17*Math.sign(r.x-other.x);
       }
     }
+    const cut=course.cliffs.find(c=>dist+16>c.start&&dist<c.end);
+    if(cut&&cut.side*goal>.7)goal=cut.side*.68;
     r.lean=clamp((goal-r.x)*4.6,-1,1);
     r.x=clamp(r.x+dt*r.lean*(r.air?.56:1.12),-.91,.91);
-    r.boost=Math.max(0,r.boost-dt);
+    r.boost=Math.max(0,r.boost-dt);r.stun=Math.max(0,r.stun-dt);
     if(r.air){
       const a=r.air;
       a.t+=dt;
@@ -210,17 +308,17 @@ const Snow = (() => {
     // Chase bursts keep the pack close early on. Fade them out before the
     // finishing stretch so a breakaway or a last-minute comeback can stick.
     const pack=clamp((.82-dist/course.length)*7,0,1);
-    const chase=clamp((s.dist-dist)*.53,-5,16-slot*1.4);
-    const target=course.pace-slot*.88+surge+(r.boost?10:r.rail?3.6:0)+pack*(chase+3.6);
+    const chase=clamp((s.dist-dist)*.53,-5,17-slot*.56);
+    const target=r.stun?24:course.pace-slot*.59+surge+(r.boost?11:r.rail?4:0)+pack*(chase+3.4-slot*.44);
     r.speed+=(target-r.speed)*dt*2.75;
     r.dist+=r.speed*dt;
     if(feature&&r.dist>=feature.d){
       r.next++;
       if(!r.air&&Math.abs(feature.x-r.x)<reach[feature.type]){
         if(feature.type==='ramp'){
-          const duration=airtime.ramp-.16*slot;
+          const duration=airtime.ramp-.12*(slot%3);
           r.air={t:0,duration,source:'ramp',trick:{t:0,len:duration/(3-slot%2),
-            key:['cork','rodeo','front'][slot],dir:slot===1?-1:1}};
+            key:['cork','rodeo','front','indy','wildcat','shifty','misty','seven','method'][slot],dir:slot===1?-1:1}};
         }else if(feature.type==='rail')r.rail=feature;
         else if(feature.type==='pad')r.boost=1.17;
         else r.speed=16;
@@ -232,7 +330,7 @@ const Snow = (() => {
     }
   }
   function contact(s,dt,previousX){
-    if(s.rail||s.air||s.crash)return;
+    if(s.rail||s.air||s.crash||s.rescue)return;
     const touch=side=>{
       if(s.contact&&s.time-s.contact.start<.8)return;
       s.contact={side,start:s.time};
@@ -259,14 +357,19 @@ const Snow = (() => {
     s.lastAction=action;
     s.time+=dt;
     for(const r of s.rivals)updateRival(s,r,dt);
-    for(const k of ['crash','boost','cool','squash'])s[k]=Math.max(0,s[k]-dt);
-    const target=(s.board===3?38:cruise)+(s.boost?s.charge:0);
+    for(const k of ['crash','boost','cool','squash','invincible'])s[k]=Math.max(0,s[k]-dt);
+    if(s.rescue){recover(s,dt);return}
+    const target=(s.board===3?45:cruise)+(s.boost?s.charge:0);
     s.speed+=((s.crash?14:target)-s.speed)*dt*(s.boost?3.8:s.speed>target?1.15:s.board===3?3:2.2);
     s.vx+=((s.crash||s.rail?0:dir*(s.air?.96:1.38))-s.vx)*dt*11;
     const previousX=s.x;
     s.x=clamp(s.x+s.vx*dt,-.95,.95);
     const travel=s.speed*dt;
     s.dist+=travel;
+    while(s.pickup<s.course.pickups.length&&s.dist>=s.course.pickups[s.pickup].d){
+      const it=s.course.pickups[s.pickup++];
+      if(it.d>=s.dist-travel&&!s.crash&&Math.abs(it.x-s.x)<.225)collect(s,it);
+    }
     if(!s.crash){
       if(s.rail){
         s.x+=(s.rail.x-s.x)*dt*16;
@@ -292,11 +395,16 @@ const Snow = (() => {
       }
       if(pressed&&!s.crash&&!s.rail&&!s.air&&!s.cool){
         // Save the trick at the foot of the kicker instead of jumping over its lip.
-        const ramp=s.course.items.find(i=>i.type==='ramp'&&i.d>s.dist&&i.d-s.dist<22&&Math.abs(i.x-s.x)<reach.ramp);
+        const approach=Math.max(28,s.speed*airtime.snow);
+        const ramp=s.course.items.find(i=>i.type==='ramp'&&i.d>s.dist&&i.d-s.dist<approach&&Math.abs(i.x-s.x)<reach.ramp);
         if(ramp)s.pending={key:action,ramp};
         else jump(s,'snow');
       }
       if(s.air)tickAir(s,dt,action,pressed,dir);
+    }
+    if(!s.air&&!s.crash&&!s.rail&&!s.invincible){
+      const cut=s.course.cliffs.find(c=>s.dist>=c.start&&s.dist<=c.end);
+      if(cut&&s.x*cut.side>edge(cut,s.dist))plunge(s,cut.side);
     }
     contact(s,dt,previousX);
     if(s.dist>=s.course.length){
@@ -308,6 +416,29 @@ const Snow = (() => {
       s.won=!s.solo&&s.place===1;
     }
   }
-  return {width,reach,cruise,airtime,lineup,order,courses,riders,boards,tricks,create,step,readProgress,complete,clamp};
+  // Only the presentation coasts past the gate. Keep the photo finish,
+  // result, save and simulation clock fixed at the actual crossing.
+  const finishDuration=4.45;
+  function coast(s,elapsed){
+    const t=clamp(elapsed,0,finishDuration);
+    const slide=clamp((t-.32)/1.95,0,1);
+    const cut=slide*slide*(3-2*slide);
+    const seconds=(1-Math.exp(-t*1.55))*.54;
+    function glide(r){
+      let air=null;
+      if(r.air){
+        const a=r.air,j=a.trick,forward=t*1.9;
+        if(a.t+forward<a.duration){
+          air={...a,t:a.t+forward,trick:j&&j.t+forward<j.len?{...j,t:j.t+forward}:null};
+        }
+      }
+      return {...r,dist:r.dist+r.speed*seconds,time:s.time+t,air,rail:null,
+        speed:r.speed*(1-cut),boost:0,finishTime:null,stun:0};
+    }
+    return {...glide(s),finishAge:t,glideTime:s.time+seconds,cut,fx:null,power:null,shield:false,contact:null,
+      crash:0,vx:Math.sin(slide*Math.PI),squash:0,x:s.x*(1-cut),
+      rivals:s.rivals.map(r=>r.finishTime?r:glide(r))};
+  }
+  return {width,reach,cruise,airtime,lineup,order,courses,riders,boards,tricks,cycles,edge,rescueTime,color,riderLimit,create,step,readProgress,complete,coast,finishDuration,clamp};
 })();
 if(typeof module!=='undefined')module.exports=Snow;

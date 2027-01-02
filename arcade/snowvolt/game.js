@@ -17,11 +17,11 @@
     bolt:'M14 2 4 14h7l-1 8 10-13h-7Z',play:'M6 3l14 9L6 21Z'
   };
   const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
-  const portrait=id=>'<div class="face" style="background-position:'+id%3*50+'% '+floor(id/3)*100+'%"></div>';
+  const portrait=id=>id>=6?'<div class="face champ" style="background-position-x:'+(id-6)*100/3+'%"></div>':'<div class="face" style="background-position:'+id%3*50+'% '+floor(id/3)*100+'%"></div>';
   const floor=Math.floor;
   const label=(name,svg,id,key='')=>'<button class="action '+key+'" data-do="'+id+'">'+icon(svg)+'<span>'+name+'</span>'+icon('fast')+'</button>';
   const time=sec=>sec?floor(Math.round(sec*100)/6000)+':'+((Math.round(sec*100)%6000)/100).toFixed(2).padStart(5,'0'):'—';
-  const place=['','1st','2nd','3rd','4th'];
+  const place=['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th'];
   const two=n=>String(n).padStart(2,'0');
   const int=n=>n.toLocaleString('en-US');
   const bg=i=>'url(art/'+courses[i].art+'.webp)';
@@ -32,6 +32,7 @@
     try{localStorage.setItem(slot,JSON.stringify(save))}catch{$('#notice').hidden=false}
   }
   let page='',level=Math.min(save.wins,courses.length-1),race,returnPage='title',tab='rider',choice;
+  let finishTime=0,earned=false;
   let countdown=0,flash='',tip='',acc=0,prev=0;
   const inputs=new Map(),taps=[];
   const touch=matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
@@ -39,6 +40,9 @@
   for(const k of ['left','right'])$('[data-hold="'+k+'"]').innerHTML=icon(k);
   audio.setMuted(save.muted);
   function chrome(){
+    if(page==='finish'){
+      head.innerHTML='<i></i><button class="tool back" data-do="results">Results '+icon('fast')+'</button>';return;
+    }
     const tool=(a,svg,title)=>'<button class="tool" aria-label="'+title+'" title="'+title+'" data-do="'+a+'">'+icon(svg)+'</button>';
     let back=page==='title'?'<a class="tool back" href="../">'+icon('left')+' Arcade</a>':
       ['race','paused','results'].includes(page)?'<i></i>':'<button class="tool back" data-do="back">'+icon('left')+' Back</button>';
@@ -48,6 +52,7 @@
   function screen(id,html=''){
     page=id;document.body.dataset.page=id;
     hud.hidden=page!=='race';
+    $('#photo').hidden=page!=='finish';
     menu.hidden=!html;menu.innerHTML=html;
     menu.style.setProperty('--scene',bg(level));
     inputs.clear();taps.length=0;
@@ -60,8 +65,9 @@
   }
   function career(){
     const chosen=courses[level],r=level+1,cleared=level<save.wins;
-    const field=Snow.lineup(save.rider,level).map(id=>'<div>'+portrait(id)+'<b>'+riders[id][0]+'</b></div>').join('');
-    const best=save.best[level],old=save.classic[level];
+    const lineup=Snow.lineup(save.rider,level);
+    const field=lineup.map(id=>'<div title="'+riders[id][0]+'">'+portrait(id)+'<b>'+riders[id][0]+'</b></div>').join('');
+    const best=save.best[level],old=save.sprint[level].time?save.sprint[level]:save.classic[level];
     const reward=!cleared?'1st unlocks '+riders[r][0]+' &amp; '+boards[r][0]:
       best.time?'Best &nbsp; '+time(best.time)+' &nbsp; • &nbsp; '+int(best.style)+' pts':
       old.time?'Classic best &nbsp; '+time(old.time)+' &nbsp; • &nbsp; '+int(old.style)+' pts':'Course cleared';
@@ -71,7 +77,7 @@
         '<small>'+two(i+1)+'</small><span>'+course.name+'</span>'+icon(locked?'lock':i<save.wins?'check':'right')+'</button>';
     }).join('');
     screen('career','<section class="wrap"><h2>Career <small>'+save.wins+' / 5 wins</small></h2>'+
-      '<div class="split"><div class="rows">'+list+'</div><div class="detail"><small class="field-info">Rivals <span>'+int(chosen.length)+' m &nbsp; • &nbsp; '+['Rookie','Sport','Pro','Expert','Legend'][level]+'</span></small>'+
+      '<div class="split"><div class="rows">'+list+'</div><div class="detail"><small class="field-info">9 rivals <span>'+int(chosen.length)+' m &nbsp; • &nbsp; '+['Rookie','Sport','Pro','Expert','Legend'][level]+'</span></small>'+
       '<div class="field">'+field+'</div>'+
       '<div class="reward">'+icon(cleared?'check':'trophy')+reward+'</div>'+
       '<button class="kit" data-do="locker">'+icon('gear')+' '+riders[save.rider][0]+' &nbsp;/&nbsp; '+boards[save.board][0]+icon('right')+'</button>'+
@@ -81,26 +87,25 @@
     return '<div class="deck pattern'+i+'" style="--paint:'+boards[i][2]+'"><i></i>'+icon('bolt')+'<i></i></div>';
   }
   function locker(){
-    const isBoard=tab==='board',list=isBoard?boards:riders,owned=choice<=save.wins,active=save[tab]===choice;
+    const isBoard=tab==='board',list=isBoard?boards:riders,limit=isBoard?save.wins:Snow.riderLimit(save.wins),owned=choice<=limit,active=save[tab]===choice;
     const items=list.map(([name],i)=>'<button class="tile '+(i===choice?'selected':'')+'" data-do="choose" data-i="'+i+'">'+
-      (isBoard?board(i):portrait(i))+'<span>'+name+'</span>'+(save[tab]===i?icon('check'):i>save.wins?icon('lock'):'')+'</button>').join('');
+      (isBoard?board(i):portrait(i))+'<span>'+name+'</span>'+(save[tab]===i?icon('check'):i>limit?icon('lock'):'')+'</button>').join('');
     screen('locker','<section class="wrap"><h2>Riders & boards</h2><div class="split"><div>'+
       '<div class="pair tabs"><button class="'+(!isBoard?'active':'')+'" data-do="rider">Riders</button><button class="'+(isBoard?'active':'')+'" data-do="board">Boards</button></div>'+
-      '<div class="tiles">'+items+'</div></div>'+
+      '<div class="tiles '+(isBoard?'':'team')+'">'+items+'</div></div>'+
       '<div class="detail inspect">'+(isBoard?board(choice):portrait(choice))+'<h3>'+list[choice][0]+'</h3><p>'+
-      (isBoard?boards[choice][1]:['Bluebird local','Pink lightning','Fjord freestyler','Rail specialist','Midnight acrobat','Mountain champion'][choice])+'</p>'+
+      (isBoard?boards[choice][1]:['Bluebird local','Pink lightning','Fjord freestyler','Rail specialist','Midnight acrobat','Mountain champion','Ice pilot','Forest racer','Freestyle ace','Sunset chaser'][choice])+'</p>'+
       (owned?label(active?'Equipped':'Equip '+tab,active?'check':'bolt',active?'back':'equip','primary'):
-      '<div class="reward">'+icon('lock')+'Win '+courses[choice-1].name+'</div>')+'</div></div></section>');
+      '<div class="reward">'+icon('lock')+'Win '+courses[Math.min(4,choice-1)].name+'</div>')+'</div></div></section>');
   }
   function help(){
     const hints=[
-      [touch?'◀ &nbsp; ▶':'← &nbsp; →','Steer','You accelerate automatically. Look for blue arrows on snow jumps and orange speed pads.'],
-      [touch?'Flip':'Space','Jump & flip','Tap to jump. Hold on a snow ramp for a quad backflip!'],
-      [touch?'Front / Spin':'↑ &nbsp; ↓','Mix tricks','Up flips forward, down spins. Steer as you start a trick for a cork, rodeo or misty.'],
-      ['★','Land to boost','Hold to chain safely. A new tap starts a trick, even if it’s too late to land.'],
-      ['〰','Grind','Ride onto a pink rail. Grind to the end or jump off into a trick. Dodge red barriers.']
+      [touch?'◀ &nbsp; ▶':'← &nbsp; →','Steer','Speed builds automatically. Follow blue jump arrows. Steer away from red cliff markers.'],
+      [touch?'Flip':'Space','Jump & chain','Tap to jump. Hold for Backflip, Indy Grab, Wildcat and Method.'],
+      [touch?'Front / Spin':'↑ &nbsp; ↓','Mix tricks','Front chains nose and tail grabs. Spin adds twists and a 720. Steer for off-axis flips.'],
+      ['★','Boost','Land cleanly for speed. Hold to chain safely. A late tap risks a wipeout. Ride pink rails to grind.'],
+      ['⚡','Power-ups','Violet pulses slow nearby riders and boost you. A cyan shield saves you from one crash or cliff.']
     ];
-    if(touch)hints[2][2]='Flip forward or spin. Steer as you start a trick for a cork, rodeo or misty.';
     screen('help','<section class="wrap guide"><h2>How to play</h2>'+hints.map(([k,t,p])=>'<div><b>'+k+'</b><p><strong>'+t+'</strong> '+p+'</p></div>').join('')+
       label(returnPage==='title'?'Career':'Got it','check',returnPage==='title'?'career':'back','primary')+'</section>');
   }
@@ -113,8 +118,8 @@
     dots=race.rivals.map(r=>{
       const dot=document.createElement('em');
       dot.title=riders[r.rider][0];
-      dot.style.backgroundColor=r.rider===0?'#ff3822':boards[r.rider][2];
-      dot.style.top=(r.slot*33.33+16.67)+'%';
+      dot.style.backgroundColor=Snow.color(r.rider);
+      dot.style.top=(r.slot%3*33.33+16.67)+'%';
       route.append(dot);return dot;
     });
     audio.pause(false);audio.music(level>=3?'night':'day');
@@ -126,9 +131,21 @@
     screen('paused','<section class="dialog"><h2>Paused</h2>'+label('Resume','play','resume','primary')+label('Restart','retry','restart')+
       label('How to play','help','help')+label('Quit race','left','quit')+'</section>');
   }
+  function crossLine(){
+    earned=Snow.complete(save,race);store();
+    screen('finish');finishTime=0;
+    const hero=race.won||race.solo;
+    audio.cross(hero);
+    const result=race.solo?'Run complete':race.won?'Victory':place[race.place]+' place';
+    const photo=$('#photo');
+    photo.className=hero?'winner':'';
+    photo.innerHTML='<section><aside>'+portrait(race.rider)+'</aside><small>'+race.course.name+'</small><strong>'+result+'</strong>'+
+      '<span>'+time(race.time)+' &nbsp; / &nbsp; '+int(race.score)+' pts</span></section>';
+  }
   function finish(){
-    const win=race.won,solo=race.solo,earned=Snow.complete(save,race),n=level+1;
-    store();audio.music('');audio.effect(win||solo?'win':'crash');
+    if(page!=='finish')return;
+    const win=race.won,solo=race.solo,n=level+1;
+    audio.music('');
     const result=solo?'Run complete':win?n===5?'Champion!':'Victory!':place[race.place]+' place';
     const next=win&&n<5;
     const field=Snow.order(race);
@@ -141,8 +158,8 @@
       '<h4>'+courses[level].name+'</h4>'+ranking+'<div class="stats">'+
       stats.slice(solo?0:1).map(([k,v])=>'<div>'+k+' <b>'+v+'</b></div>').join('')+
       '</div></div><div class="detail">'+(earned?'<div class="rival">'+portrait(n)+'<div><small>Unlocked</small><h3>'+riders[n][0]+'</h3></div></div>'+
-      '<div class="reward">'+icon('bolt')+boards[n][0]+' board</div>':'<h3>'+ (win?'1st place':solo?'Solo run':riders[field[0].rider][0]+' wins')+'</h3><p>'+
-      (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat all three rivals!':'Hold '+(touch?'Flip':'Space')+' on snow ramps to chain tricks for speed.')+'</p>')+
+      '<div class="reward">'+icon('bolt')+boards[n][0]+' board</div>'+(n===5?'<p>Bonus riders unlocked! Sora, Koa, Nova and Ash.</p>':''):'<h3>'+ (win?'1st place':solo?'Solo run':riders[field[0].rider][0]+' wins')+'</h3><p>'+
+      (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat all nine rivals!':'Hold '+(touch?'Flip':'Space')+' on snow ramps to chain tricks for speed.')+'</p>')+
       label(next?'Next race':'Race again',next?'race':'retry',next?'next':'restart','primary')+
       '<div class="pair"><button data-do="career">Career</button><button data-do="locker">Gear</button></div></div></div></section>');
   }
@@ -164,8 +181,13 @@
       case 'locker':returnPage=page==='title'?'title':'career';tab='rider';choice=save.rider;locker();break;
       case 'rider':case 'board':tab=action;choice=save[tab];locker();break;
       case 'choose':choice=i;locker();break;
-      case 'equip':if(choice<=save.wins){save[tab]=choice;store();locker()}break;
+      case 'equip':
+        if(choice<=(tab==='rider'?Snow.riderLimit(save.wins):save.wins)){
+          save[tab]=choice;store();locker();
+        }
+        break;
       case 'help':returnPage=page;help();break;
+      case 'results':finish();break;
       case 'start':start();break;
       case 'solo':start(true);break;
       case 'restart':start(race.solo);break;
@@ -187,6 +209,10 @@
   document.addEventListener('keydown',e=>{
     const k=e.code;
     if(e.metaKey||e.ctrlKey||e.altKey)return;
+    if(page==='finish'){
+      if(!e.repeat&&['Space','Enter','Escape'].includes(k)){e.preventDefault();finish()}
+      return;
+    }
     if(page==='race'&&mapping[k]){
       e.preventDefault();if(!e.repeat)hold(k,mapping[k]);return;
     }
@@ -212,11 +238,12 @@
   window.addEventListener('blur',pause);
   const rank=$('#rank'),route=$('#route'),clock=$('#clock'),speed=$('#speed'),coach=$('#coach'),flight=$('#flight'),burst=$('#burst'),count=$('#count');
   const myDot=route.querySelector('i'),fill=route.querySelector('b'),chain=$('#chain');
+  const power=$('#power'),warning=$('#warning');
   let dots=[];
   function say(event){
     audio.effect(event.type);
     if(event.text){
-      burst.className=event.type;
+      burst.className=event.type==='plunge'?'crash plunge':event.type;
       burst.innerHTML='<aside>'+portrait(race.rider)+'</aside><section><strong>'+event.text+'</strong><b>'+event.sub+(event.type==='boost'?' &nbsp; BOOST!':'')+'</b></section>';
       flash=race.time+1.16;
     }
@@ -227,12 +254,20 @@
     const lead=race.solo?0:race.dist-field[position===1?1:0].dist;
     if(rank.dataset.pos!==pos){
       rank.dataset.pos=pos;
-      rank.innerHTML='<b>'+pos+'</b>'+(race.solo?'':'<em>/4</em>')+'<small></small>';
+      rank.innerHTML='<b>'+pos+'</b>'+(race.solo?'':'<em>/10</em>')+'<small></small>';
     }
     rank.lastChild.textContent=race.solo?int(race.score)+' pts':race.time===0?'Starting grid':Math.round(Math.abs(lead))+' m '+(lead>=0?'ahead':'back');
     myDot.style.left=fill.style.width=(100*race.dist/race.course.length)+'%';
     race.rivals.forEach((r,i)=>dots[i].style.left=100*r.dist/race.course.length+'%');
     clock.textContent=race.time?time(race.time):'0:00.00';
+    const bonus=race.power,show=bonus&&race.time-bonus.start<1.5;
+    const key=show?bonus.type:race.shield?'shield':'';
+    power.className=key;power.textContent=show?bonus.label:race.shield?'Shield':'';
+    const cut=race.course.cliffs.find(c=>race.dist>=c.start-108&&race.dist<c.end);
+    const danger=cut&&!race.rescue&&!race.invincible&&race.x*cut.side>.41;
+    const final=race.course.length-race.dist<180;
+    warning.textContent=danger?(cut.side===1?'◀  Cliff right':'Cliff left  ▶'):race.rescue?'Rescue line':final?'Final stretch':'';
+    warning.className=race.rescue?'tow':!danger&&final?'sprint':'';
     const ticks=Math.ceil(10*race.boost/5);
     if(speed.dataset.v!==km+'/'+ticks){
       speed.dataset.v=km+'/'+ticks;
@@ -246,6 +281,7 @@
     if(!touch)guide='<b>← →</b> Steer &nbsp; <b>Space</b> Flip &nbsp; <b>↑</b> Front &nbsp; <b>↓</b> Spin';
     if(race.time<2.75 && level===0)guide='Hold <b>'+(touch?'Flip':'Space')+'</b> on the snow ramp!';
     if(race.rail)guide='<b>Grind!</b> '+Math.round(race.dist-race.rail.d)+' m &nbsp; • &nbsp; Jump for a rail pop';
+    if(race.rescue)guide='';
     if(tip!==guide){coach.innerHTML=guide;tip=guide}
     const move=a&&(a.trick?.key||a.moves.at(-1));
     const number=move?a.moves.length+Number(!!a.trick):0;
@@ -263,7 +299,11 @@
   }
   function frame(now){
     const dt=Math.min(.08,(now-prev)/1000);prev=now;
-    if(page==='race'){
+    if(page==='finish'){
+      finishTime+=dt;
+      draw(Snow.coast(race,finishTime),dt);
+      if(finishTime>=Snow.finishDuration)finish();
+    }else if(page==='race'){
       if(countdown>0){
         const n=Math.ceil(countdown);countdown-=dt;
         if(n!==Math.ceil(countdown))audio.effect(countdown<=0?'go':'count');
@@ -278,7 +318,7 @@
         audio.update(race);
       }
       draw(race,countdown>0?0:dt);updateHud();
-      if(race.finished)finish();
+      if(race.finished)crossLine();
     }
     requestAnimationFrame(frame);
   }

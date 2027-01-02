@@ -44,6 +44,13 @@ function AudioDeck() {
       case 'jump':chirp(125,462,.23,.041,'triangle');break;
       case 'land':chirp(166,45,.24,.19);break;
       case 'spin':chirp(360,970,.15,.027);break;
+      case 'grab':chirp(291,73,.12,.08,'triangle');chirp(1390,840,.1,.032,'sine',.08);break;
+      case 'shield':chirp(260,1660,.39,.099);chirp(1410,2010,.44,.053,'sine',.18);break;
+      case 'block':chirp(1560,530,.45,.088);chirp(176,60,.24,.148);break;
+      case 'pulse':chirp(1140,75,.56,.115,'triangle');chirp(86,27,.53,.28);break;
+      case 'plunge':chirp(571,48,1.06,.19,'triangle');chirp(144,30,1.14,.22);break;
+      case 'hook':chirp(97,2240,.86,.11,'triangle');break;
+      case 'return':chirp(182,29,.28,.25);break;
       case 'bump':chirp(1020,84,.11,.10,'triangle');chirp(160,49,.165,.17);break;
       case 'crash':chirp(173,31,.61,.118,'sawtooth');chirp(264,32,.38,.19);chirp(840,85,.18,.05,'triangle',.07);break;
       case 'win':chirp(265,1580,.6,.12,'triangle');chirp(1240,1240,.9,.08,'sine',.27);break;
@@ -52,11 +59,17 @@ function AudioDeck() {
     }
   }
   return {enable,effect,
+    cross(hero){
+      sounds.rail.pause();sounds.carve.pause();
+      sounds.rush.currentTime=0;play(sounds.rush,.67);
+      chirp(169,27,.74,.29);
+      if(hero)effect('win');
+    },
     setMuted(v){muted=v;mix()},
     pause(v){paused=v;mix()},
     music(key){track=key;mix()},
     update(s){
-      play(sounds.carve,!s.air&&!s.rail?.33+.18*Math.abs(s.vx)+s.speed*.002:0,.82+s.speed/93);
+      play(sounds.carve,!s.air&&!s.rail&&!s.rescue?.33+.18*Math.abs(s.vx)+s.speed*.002:0,.82+s.speed/93);
       play(sounds.rail,s.rail?.49:0);
     }};
 }
