@@ -44,7 +44,8 @@ function AudioDeck() {
       case 'jump':chirp(167,811,.31,.085,'triangle');break;
       case 'land':chirp(166,45,.24,.19);break;
       case 'spin':chirp(450,1560,.18,.043);break;
-      case 'crash':chirp(173,31,.61,.118,'sawtooth');break;
+      case 'bump':chirp(1020,84,.11,.10,'triangle');chirp(160,49,.165,.17);break;
+      case 'crash':chirp(173,31,.61,.118,'sawtooth');chirp(264,32,.38,.19);chirp(840,85,.18,.05,'triangle',.07);break;
       case 'win':chirp(265,1580,.6,.12,'triangle');chirp(1240,1240,.9,.08,'sine',.27);break;
       case 'rail':sounds.rail.currentTime=0;break;
       default:chirp(555,860,.108,.081);

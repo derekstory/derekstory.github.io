@@ -136,10 +136,12 @@ h4{color:var(--sky);font-size:1.55em}
 #rank b{color:var(--gold)}
 #rank small,#coach,#clock,#flight{display:block;font-size:clamp(12px,1.95vmin,24px);color:white;background:var(--ink);padding:.35em .74em;border-radius:5px;transform:skew(-7deg);text-shadow:none;-webkit-text-stroke:0}
 #rank small{margin-top:5px}
-#route{left:30%;right:30%;top:calc(1.5 * var(--edge));height:13px;border-radius:4px;border:3px solid var(--ink);background:#223965;box-shadow:0 0 0 1px #fffa}
-#route b{display:block;height:100%;background:#18edff}
-#route i,#route em{position:absolute;top:50%;width:20px;height:20px;background:var(--gold);border:3px solid var(--ink);transform:translate(-50%,-50%) rotate(45deg);z-index:2}
-#route em{background:#ff2767;z-index:1}
+#route{left:30%;right:30%;top:var(--edge);height:30px;border-radius:5px;border:2px solid var(--ink);background:#1b305a;box-shadow:0 0 0 1px #fff9}
+#route b{display:block;height:100%;background:#008ed4}
+#route i,#route em{position:absolute;top:50%;transform:translate(-50%,-50%)}
+#route em{width:11px;height:11px;border-radius:50%;border:1.6px solid var(--ink);z-index:2}
+#route i{height:100%;background:#ffeb00;width:4px;z-index:1;box-shadow:0 0 0 1px var(--ink)}
+#route i::before{content:'';position:absolute;bottom:88%;left:50%;width:12px;height:12px;background:var(--gold);border:2px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
 #clock,#flight,#count{left:50%;translate:-50% 0}
 #clock{top:calc(1.5 * var(--edge) + 19px);font-variant-numeric:tabular-nums}
 #speed{bottom:var(--edge);right:var(--edge);font-size:clamp(15px,3.2vmin,34px);line-height:1;transform:rotate(-4deg);text-align:right;-webkit-text-stroke:.14em var(--ink)}
@@ -196,15 +198,15 @@ h4{color:var(--sky);font-size:1.55em}
   .guide>div{gap:.55em}
   .guide b{min-width:5em}
   .guide .action{width:84%}
-  #route{left:26%;right:29%;height:10px}
-  #route i,#route em{width:14px;height:14px}
+  #route{left:26%;right:29%;height:24px}
   #rank small{font-size:10px}
   #burst{width:61vw;top:20%}
   #burst section{font-size:7.7vw}
   #burst b{font-size:3.6vw}
   #flight{bottom:23%}
-  #coach{bottom:90%;font-size:11px}
-  .touch #coach{bottom:84%}
+  #coach{bottom:auto;top:13%;font-size:11px}
+  body:not(.touch) #coach{top:auto;bottom:5%;max-width:65%;font-size:clamp(9px,2.6vw,12px)}
+  .touch #coach{top:13%;bottom:auto}
   .touch #flight{bottom:23%}
 }
 @media(max-height:540px) and (orientation:landscape){
@@ -256,4 +258,58 @@ h4{color:var(--sky);font-size:1.55em}
 @media(max-height:540px) and (orientation:landscape){
   nav{width:80%}
   body[data-page=title] main::before{background-position:64% 28%}
+}
+/* Four-rider field, split times and race instruments */
+.field-info,.field,.ranking>div{display:flex;align-items:center;justify-content:space-between}
+.field-info{font-size:.83em}
+.field-info span{color:#fff}
+.field{gap:3%;transform:skew(-6deg)}
+.field>div{width:31%;position:relative;border:2px solid #fff;border-radius:6px;overflow:hidden}
+.field .face{border-radius:0}
+.field b{position:absolute;bottom:0;left:0;right:0;font:italic 1000 .8em var(--sport);text-transform:uppercase;background:#081730da;text-align:center;line-height:1.42}
+.ranking>div{gap:.62em;font:italic 1000 .95em var(--sport);text-transform:uppercase;background:#04153699;margin:.27em 0;padding:.24em .65em;border-radius:5px}
+.ranking .face{width:2.5em}
+.ranking b{width:2.3em}
+.ranking span{margin-left:auto;font-variant-numeric:tabular-nums}
+.ranking .mine{background:var(--gold);color:var(--ink)}
+.ranking+.stats{display:flex;justify-content:space-between}
+.ranking+.stats div{border:0;flex-direction:column;font-size:.72em;gap:.25em}
+.ranking+.stats b{font-size:1.55em}
+#rank em{font-size:.51em;-webkit-text-stroke:.14em var(--ink)}
+#clock{top:calc(var(--edge) + 36px)}
+#chain{top:35%;left:3.2%;text-align:center;color:white;font-size:min(3.3vw,5vh);transform:rotate(-9deg);line-height:1}
+#chain section{animation:punch .23s cubic-bezier(.15,.64,.51,1.24) both}
+#chain section::before{content:"";position:absolute;z-index:-1;inset:1% -18% -20%;background:repeating-conic-gradient(from 8deg,#ff9a00 0deg 10deg,#ffdc1c 11deg 20deg);clip-path:polygon(0 51%,25% 44%,7% 0,43% 30%,50% 0,62% 28%,96% 0,79% 39%,100% 34%,87% 62%,100% 84%,63% 71%,58% 100%,43% 75%,15% 94%,21% 64%)}
+#chain b,#chain strong{display:block;paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink);text-shadow:.05em .097em var(--ink);letter-spacing:-.05em}
+#chain b{color:var(--gold);font-size:2.4em}
+#chain[data-move=rail] b{color:#ff4795;font-size:1.5em}
+#chain strong{background:var(--ink);padding:.1em .35em;transform:skew(-8deg);color:#fff;font-size:.9em}
+#burst.crash aside .face{background-image:url(art/wipeout.webp);margin:-27% 0;clip-path:inset(27% 0)}
+#burst.crash aside{padding:1.6vmin 0;clip-path:polygon(8% 7%,98% 0,100% 86%,79% 81%,78% 94%,43% 89%,0 100%,9% 67%,0 69%,12% 44%,1% 38%,15% 28%)}
+#burst.crash strong{color:#ff4b28;text-shadow:0 .08em var(--ink),.05em .11em #ffeb12}
+#burst.crash b{font-size:.33em}
+@keyframes punch{from{translate:-30% 0;scale:.6;opacity:0}to{translate:0;scale:1;opacity:1}}
+@media (max-aspect-ratio:1/1){
+  .field>div{width:min(30%,11vh)}
+  .field{justify-content:space-around}
+  .field-info{font-size:.8em}
+  .field b{font-size:.72em}
+  .ranking>div{font-size:.9em}
+  #rank{font-size:5.5vw}
+  #rank small{font-size:2.3vw}
+  #route em{width:9px;height:9px;border-width:1.6px}
+  #route i::before{width:9px;height:9px}
+  #clock{top:calc(var(--edge) + 29px)}
+  #chain{top:48%;left:5%;font-size:5.2vw}
+  #burst{top:14%}
+  .touch #hud:has(#chain:not(:empty)) #coach{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .field>div{width:min(30%,15vh)}
+  .field{justify-content:space-around}
+  .field b{font-size:.78em}
+  .ranking .face{width:2em}
+  #route em{width:10px;height:10px}
+  #clock{top:calc(var(--edge) + 30px);font-size:10px}
+  #route{height:25px}
 }

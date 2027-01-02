@@ -1,5 +1,6 @@
 function Mountain(canvas) {
   const c=canvas.getContext('2d',{alpha:false}),rider=makeRider();
+  const rivalModel=makeRider(196),fx=AnimeEffects(c);
   const {sin,cos,min,max,floor,PI,abs}=Math,{clamp}=Snow;
   const art=Snow.courses.map(level=>{
     const i=new Image(); i.src='art/'+level.art+'.webp';return i;
@@ -12,7 +13,7 @@ function Mountain(canvas) {
     ['#d6dcff','#a6a7f6','#726dc5','#38207e','#c414a5','#09ffff'],
     ['#ffe9e5','#efbad2','#aa659a','#532257','#eb2042','#ffca09']
   ];
-  let w,h,base,H,radius,follow,ground,stage,pal,sprites,s,particles=[],last;
+  let w,h,base,H,radius,follow,ground,stage,pal,sprites,s,grid,particles=[],last;
   function rng(i){const k=sin(i*132.61+37)*6745.881;return k-floor(k)}
   function path(g,color,...xy){
     g.fillStyle=color;g.beginPath();g.moveTo(xy[0],xy[1]);
@@ -93,8 +94,8 @@ function Mountain(canvas) {
     return (sin(d*.021+stage)*.85+sin(d*.037)*.27)*(1+stage*.095);
   }
   function point(d){
-    const z=d-s.dist,f=10/max(2,10+z),r=radius*f;
-    const bend=curve(d)-ground-z*.009*cos(s.dist*.021+stage);
+    const z=d-s.dist,f=11/max(3,11+z),r=radius*f;
+    const bend=(curve(d)-ground-z*.009*cos(s.dist*.021+stage))/Snow.width;
     const y=H+(base-H)*f+clamp(z/32,0,1)*sin(z*.036+s.dist*.033)*h*.024*min(1,43/max(1,z));
     return {x:w*.5+(bend-follow)*r,y,r,f,z};
   }
@@ -103,7 +104,7 @@ function Mountain(canvas) {
   }
   function course() {
     const bg=art[stage];
-    c.fillStyle=pal[2];c.fillRect(0,0,w,h);
+    c.fillStyle=pal[2];c.fillRect(-12,-12,w+24,h+24);
     if(bg.naturalWidth){
       const bw=max(w*1.18,h*1.45),bh=max(H+h*.117,min(bw*.36,h*.515));
       const px=(w-bw)*.5-sin(s.dist*.021+stage)*min(.08*w,(bw-w)*.45);
@@ -169,7 +170,7 @@ function Mountain(canvas) {
   function obstacle(it){
     const a=point(it.d),x=a.x+a.r*it.x,y=a.y,r=a.r;
     if(it.type==='rail'){
-      const L=max(it.d,s.dist-4);
+      const L=max(it.d,s.dist-5);
       for(let k=it.d+it.span;k>L;k-=2){
         const p=point(k),q=point(max(k-2,L));
         const X=p.x+p.r*it.x,Z=q.x+q.r*it.x;
@@ -181,20 +182,20 @@ function Mountain(canvas) {
       }
       if(a.z>0){
         const b=point(it.d-4);
-        strip(a,b,it.x-.21,it.x+.21,'#fc168c');
+        strip(a,b,it.x-.187,it.x+.187,'#fc168c');
         strip(a,b,it.x-.17,it.x+.17,'#6c185f');
         for(let i=-1;i<=1;i++)strip(a,b,it.x+i*.067-.018,it.x+i*.067+.018,'#ff7ac4');
       }
     }else if(it.type==='barrier'){
-      c.save();c.translate(x,y);c.scale(r,r);
+      c.save();c.translate(x,y);c.scale(r*.79,r*.79);
       poly('#192049',-.185,0,-.16,-.177,.16,-.177,.185,0);
       poly('#ee1737',-.175,-.014,-.154,-.164,.154,-.164,.175,-.014);
       for(let i=-2;i<=2;i++)poly('#560d32',i*.055-.032,-.02,i*.055+.013,-.157,i*.055+.044,-.157,i*.055,-.02);
       line('#fff',.025,-.048,-.136,.048,-.042);
       line('#fff',.025,.048,-.136,-.048,-.042);c.restore();
     }else{
-      const jump=it.type==='ramp',span=jump?9:6;
-      const b=point(it.d-span),W=jump?.304:.234,T=y-(jump?r*.15:0),X=b.x+it.x*b.r;
+      const jump=it.type==='ramp',span=jump?13:8;
+      const b=point(it.d-span),W=jump?.246:.198,T=y-(jump?r*.148:0),X=b.x+it.x*b.r;
       if(jump){
         poly('#0b3596',x-W*r,y,x+W*r,y,x+W*r,T,x-W*r,T);
         poly('#3668ce',x+W*r,T,X+W*b.r,b.y,x+W*r,y);
@@ -240,47 +241,51 @@ function Mountain(canvas) {
     }
     c.globalAlpha=1;
   }
-  function streaks(power){
-    for(let i=0;i<64;i++){
-      const v=rng(i*12)*2*PI;
-      const k=(rng(i*44)+s.time*1.7)%1;
-      const len=(.39+k*.5)*(1-.12*power);
-      const x=w*cos(v),y=h*sin(v);
-      const x0=w*.5,y0=h*.43;
-      const end=len+.04+.19*power;
-      poly(i%4===1&&power?'#fffa6988':'#ffffff88',x0+x*len,y0+y*len,x0+x*end+2,y0+y*end-2,x0+x*end-2,y0+y*end+2);
+  function lift(r,p) {
+    if(r.air){
+      const t=r.air.t/r.air.duration;
+      const ramp=r.air.source==='ramp',rail=r.air.source==='rail';
+      const peak=ramp?.332:rail?.246:.222;
+      return (ramp?.148*p.r:rail?.117*p.r:0)*(1-t)+4*t*(1-t)*h*peak*p.f;
     }
+    if(r.rail)return .117*p.r;
+    const ramp=s.course.items.find(i=>i.type==='ramp'&&i.d>r.dist&&i.d-r.dist<13&&abs(r.x-i.x)<Snow.reach.ramp);
+    return ramp?(1-(ramp.d-r.dist)/13)*p.r*.148:0;
   }
-  function landing(x,y,t){
+  function size(){
+    return min(h*(w<h?.195:.271),w*.34)*(1-grid*.23);
+  }
+  function rival(r,labels) {
+    const p=point(r.dist);
+    if(r.finishTime||p.z< -4.6||p.z>139)return;
+    const x=p.x+r.x*p.r,y=p.y,hgt=size()*p.f;
+    if(x< -hgt||x>w+hgt)return;
+    const Y=y-lift(r,p),color=r.rider===0?'#ff3822':Snow.boards[r.rider][2];
     c.save();
-    c.translate(x,y);
-    c.globalAlpha=1-t;
-    const color=Snow.boards[s.board][2];
-    for(let i=0;i<24;i++){
-      const a=PI*(rng(i+73)-.5)*1.6;
-      const dx=sin(a),dy=-cos(a)*.61;
-      const radius=h*(.07+.58*t)*(.41+.76*rng(i+20)),q=radius*(1.36+.42*rng(i+52));
-      const width=h*.021*(1-t);
-      poly(i%2?color:'#fff',dx*radius-dy*width,dy*radius+dx*width,dx*q,dy*q,dx*radius+dy*width,dy*radius-dx*width);
-    }
-    c.beginPath();
-    c.ellipse(0,0,h*(.07+t*.59),h*(.02+t*.12),0,0,PI*2);
-    c.lineWidth=2+h*.021*(1-t);c.strokeStyle='white';c.stroke();c.restore();
-  }
-  function rival() {
-    const r=s.rival,p=point(r.dist);
-    if(s.solo||p.z< -2.9||p.z>118)return;
-    const x=p.x+r.x*p.r,y=p.y,hgt=h*.257*p.f;
-    const air=r.air>0?{t:1.88-r.air,duration:1.88,trick:{t:1.88-r.air,len:1.88,key:'cork',dir:1}}:null;
-    const Y=y-(air?sin(PI*r.air/1.88)*hgt*.94:r.rail?.1*p.r:0);
+    c.globalAlpha=clamp((p.z+4.6)*.6,0,1);
     oval(c,'#192f7e55',x,y,hgt*.38,hgt*.077);
-    const rivalId=stage+1;
-    rider(c,x,Y,hgt,rivalId,rivalId,{t:s.time,lean:r.lean,air,rail:r.rail});
-    const tag=clamp(hgt*.175,11,18),B=Y-hgt*1.07;
-    c.fillStyle='#121437';c.fillRect(x-tag*2.21,B-tag*1.5,tag*4.42,tag*1.47);
-    poly('#ff3259',x-6,B,x+6,B,x,B+7);
-    c.fillStyle='white';c.textAlign='center';c.font='italic 900 '+tag+'px Arial, sans-serif';
-    c.fillText(Snow.riders[rivalId][0].toUpperCase(),x,B-tag*.38);
+    if(!r.air && r.boost>0) {
+      for(const k of [-1,1]){
+        const ax=x+k*hgt*.12;
+        poly(color+'ba',ax,Y,ax+k*hgt*.21,Y+hgt*.48,ax+hgt*k*.1,Y);
+      }
+    }
+    rivalModel(c,x,Y,hgt,r.rider,r.rider,{t:s.time,lean:r.lean,air:r.air,rail:r.rail});
+    if(p.z<70){
+      const tag=clamp(hgt*.15,9,min(18,w*.035));
+      let B=Y-hgt*1.1;
+      // Stagger close nameplates so pack racing stays legible.
+      for(let i=0;i<2;i++){
+        if(labels.some(a=>abs(a.x-x)<tag*4.8&&abs(a.y-B)<tag*1.9))B-=tag*1.92;
+      }
+      labels.push({x,y:B});
+      c.fillStyle='#091633';c.fillRect(x-tag*2.38,B-tag*1.49,tag*4.76,tag*1.47);
+      c.fillStyle=color;c.fillRect(x-tag*2.38,B-tag*.12,tag*4.76,tag*.17);
+      poly(color,x-tag*.4,B,x+tag*.4,B,x,B+tag*.5);
+      c.fillStyle='white';c.textAlign='center';c.font='italic 900 '+tag+'px Arial, sans-serif';
+      c.fillText(Snow.riders[r.rider][0].toUpperCase(),x,B-tag*.42);
+    }
+    c.restore();
   }
   function draw(state,dt) {
     s=state;
@@ -292,38 +297,49 @@ function Mountain(canvas) {
     }
     c.setTransform(ratio,0,0,ratio,0,0);
     const jump=s.air?4*s.air.t*(s.air.duration-s.air.t)/(s.air.duration**2):0;
-    H=h*(.367-.049*jump);
-    radius=min(w*.68,h*1.04)*(1-sin(PI*jump*.5)*.095);
-    base=h*(w<h?.756:.834)+jump*h*.015;
-    follow=s.x*.84;ground=curve(s.dist);
+    grid=s.solo?0:1-clamp(s.time/1.66,0,1);
+    grid=grid*grid*(3-2*grid);
+    H=h*(.356+.075*jump);
+    const track=min(w*.68,h*1.04)*Snow.width;
+    radius=(track*(1-grid)+grid*min(w*.55,h*.97))*(1-jump*.195);
+    base=h*(w<h?.765:.843)+jump*h*.014;
+    follow=s.x*.866*(1-grid)+.075*grid;ground=curve(s.dist);
+    const shake=fx.shake(s);
+    c.translate(shake,shake*.38);
     course();
     if(s.course.length-s.dist<146)gate(s.course.length);
     for(let i=s.course.items.length-1;i>=0;i--){
       const it=s.course.items[i],z=it.d-s.dist;
       if(z+it.span>=0 && z<146)obstacle(it);
     }
-    rival();
+    const labels=[];
+    for(const r of [...s.rivals].sort((a,b)=>b.dist-a.dist))rival(r,labels);
     const x=w*.5+(s.x-follow)*radius;
-    const ramp=s.course.items.find(i=>i.type==='ramp'&&i.d>s.dist&&i.d-s.dist<9&&abs(s.x-i.x)<.32);
-    const hill=ramp?(1-(ramp.d-s.dist)/9)*radius*.15:0;
-    const peak=s.air?.source==='ramp'?.287:s.air?.source==='rail'?.224:.17;
-    const y=base-(s.air?jump*h*peak+(s.air.source==='ramp'?max(0,1-s.air.t*2)*radius*.145:0)
-      :s.rail?radius*.117:hill);
-    if(s.boost){
+    const y=base-lift(s,{r:radius,f:1});
+    const ht=size()*(1+.045*jump);
+    if(s.boost&&!s.air){
       const color=Snow.boards[s.board][2];
       for(const side of [-1,1]){
         const a=x+side*h*.034,b=x+side*h*.104-s.vx*h*.18;
-        poly(color+'88',a,y,b,h,b+side*50,h);
+        poly(color+'b0',a,y,b,h,b+side*50,h);
         poly('#fffec8',a,y,b,h,b+side*16,h);
       }
     }
-    oval(c,'#213d8a44',x,base-hill,h*.121,h*.024);
-    if(s.squash>0&&s.boost)landing(x,y,1-s.squash*4);
-    const ht=h*(w<h?.202:.281)*(1+.09*jump);
+    oval(c,'#213d8a44',x,s.air||s.rail?base:y,ht*(.42-.15*jump),ht*.081);
+    fx.before(s,w,h,x,y,ht);
     rider(c,x,y,ht,s.rider,s.board,{t:s.time,lean:s.vx*.6,air:s.air,rail:s.rail,
       crash:min(1,s.crash*3),squash:s.squash*4});
+    if(grid>.63&&!s.air){
+      const tag=clamp(ht*.15,10,18),top=y-ht*1.1;
+      c.save();c.translate(x,top);c.scale(tag,tag);
+      c.globalAlpha=clamp((grid-.63)*5,0,1);
+      poly('#071632',-2.08,-1.62,2.08,-1.62,2.08,.04,.57,.04,0,.68,-.57,.04,-2.08,.04);
+      poly('#ffdf00',-1.96,-1.5,1.96,-1.5,1.96,-.09,.5,-.09,0,.48,-.5,-.09,-1.96,-.09);
+      c.fillStyle='#071632';c.font='italic 900 1px Arial Black, sans-serif';c.textAlign='center';
+      c.fillText('YOU',0,-.44);c.restore();
+    }
     spray(x,y,dt);
-    if(s.speed>25)streaks(s.boost?.84:.05);
+    fx.after();
     for(let i=0;i<63;i++){
       const z=(rng(i*598)+s.dist*.004)%1;
       const X=(rng(i)*1.5-.75)*(1+z*z)+.5;

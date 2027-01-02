@@ -1,7 +1,7 @@
 // Small orthographic 3D renderer for the riders. A depth buffer keeps board grabs,
 // clothing, hair and crossed limbs in order through multi-axis rotations.
-function makeRider() {
-  const canvas=document.createElement('canvas'),size=360;
+function makeRider(size=360) {
+  const canvas=document.createElement('canvas'),scaleFactor=size/360;
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
   const image=ctx.createImageData(size,size);
@@ -104,7 +104,7 @@ function makeRider() {
       q=yaw(roll(q,rail?0:slope),rot+twist);
       q=roll(pitch(q,flip+.17*bank),lean*.08+(j?.key==="misty"?-.94:.37)*tuck*side+crash*1.5);
       q=pitch(q,.24);
-      return [180+q[0]*133,180-q[1]*133,q[2]*133];
+      return [size/2+q[0]*133*scaleFactor,size/2-q[1]*133*scaleFactor,q[2]*133*scaleFactor];
     };
     depth.fill(-999);pixels.fill(0);
     board(base);
@@ -166,10 +166,10 @@ function makeRider() {
     for(let i=size+1;i<depth.length-size-1;i++){
       if(depth[i]===-999)continue;
       const delta=depth[i]-min(depth[i+1],depth[i-1],depth[i+size],depth[i-size]);
-      if(delta>25)pixels[i]=0xff2b1006;
+      if(delta>25*scaleFactor)pixels[i]=0xff2b1006;
     }
     ctx.putImageData(image,0,0);
-    const w=height*size/210;
+    const w=height*360/210;
     out.drawImage(canvas,x-w/2,y-w*.78,w,w);
   };
 }

@@ -20,7 +20,8 @@
   const portrait=id=>'<div class="face" style="background-position:'+id%3*50+'% '+floor(id/3)*100+'%"></div>';
   const floor=Math.floor;
   const label=(name,svg,id,key='')=>'<button class="action '+key+'" data-do="'+id+'">'+icon(svg)+'<span>'+name+'</span>'+icon('fast')+'</button>';
-  const time=sec=>sec?floor(sec/60)+':'+(sec%60).toFixed(2).padStart(5,'0'):'—';
+  const time=sec=>sec?floor(Math.round(sec*100)/6000)+':'+((Math.round(sec*100)%6000)/100).toFixed(2).padStart(5,'0'):'—';
+  const place=['','1st','2nd','3rd','4th'];
   const two=n=>String(n).padStart(2,'0');
   const int=n=>n.toLocaleString('en-US');
   const bg=i=>'url(art/'+courses[i].art+'.webp)';
@@ -59,15 +60,20 @@
   }
   function career(){
     const chosen=courses[level],r=level+1,cleared=level<save.wins;
+    const field=Snow.lineup(save.rider,level).map(id=>'<div>'+portrait(id)+'<b>'+riders[id][0]+'</b></div>').join('');
+    const best=save.best[level],old=save.classic[level];
+    const reward=!cleared?'1st unlocks '+riders[r][0]+' &amp; '+boards[r][0]:
+      best.time?'Best &nbsp; '+time(best.time)+' &nbsp; • &nbsp; '+int(best.style)+' pts':
+      old.time?'Classic best &nbsp; '+time(old.time)+' &nbsp; • &nbsp; '+int(old.style)+' pts':'Course cleared';
     const list=courses.map((course,i)=>{
       const locked=i>save.wins;
       return '<button class="course '+(level===i?'selected':'')+'" data-do="course" data-i="'+i+'" style="--track:'+bg(i)+'" '+(locked?'disabled':'')+'>'+
         '<small>'+two(i+1)+'</small><span>'+course.name+'</span>'+icon(locked?'lock':i<save.wins?'check':'right')+'</button>';
     }).join('');
     screen('career','<section class="wrap"><h2>Career <small>'+save.wins+' / 5 wins</small></h2>'+
-      '<div class="split"><div class="rows">'+list+'</div><div class="detail"><div class="rival">'+portrait(r)+
-      '<div><small>Race against</small><h3>'+riders[r][0]+'</h3><p>'+chosen.length+' m &nbsp; • &nbsp; '+['Rookie','Sport','Pro','Expert','Legend'][level]+'</p></div></div>'+
-      '<div class="reward">'+icon(cleared?'check':'trophy')+(cleared?'Best time &nbsp; '+time(save.best[level].time)+' &nbsp; • &nbsp; '+int(save.best[level].style)+' pts':'Win '+riders[r][0]+' &amp; the '+boards[r][0]+' board')+'</div>'+
+      '<div class="split"><div class="rows">'+list+'</div><div class="detail"><small class="field-info">Rivals <span>'+int(chosen.length)+' m &nbsp; • &nbsp; '+['Rookie','Sport','Pro','Expert','Legend'][level]+'</span></small>'+
+      '<div class="field">'+field+'</div>'+
+      '<div class="reward">'+icon(cleared?'check':'trophy')+reward+'</div>'+
       '<button class="kit" data-do="locker">'+icon('gear')+' '+riders[save.rider][0]+' &nbsp;/&nbsp; '+boards[save.board][0]+icon('right')+'</button>'+
       label('Race now','race','start','primary')+'<div class="pair"><button data-do="solo">Solo run</button><button data-do="help">How to play</button></div></div></div></section>');
   }
@@ -89,7 +95,7 @@
   function help(){
     const hints=[
       [touch?'◀ &nbsp; ▶':'← &nbsp; →','Steer','You accelerate automatically. Aim for blue ramps and orange speed pads.'],
-      [touch?'Flip':'Space','Jump & flip','Tap to jump. Hold for backflips. Ramps launch you high enough for triples!'],
+      [touch?'Flip':'Space','Jump & flip','Tap to jump. Hold on a blue ramp for a quad backflip!'],
       [touch?'Front / Spin':'↑ &nbsp; ↓','Mix tricks','Up flips forward, down spins. Steer as you start a trick for a cork, rodeo or misty.'],
       ['★','Land to boost','Hold to chain safely. A new tap starts a trick, even if it’s too late to land.'],
       ['〰','Grind','Ride onto a pink rail. Grind to the end or jump off into a trick. Dodge red barriers.']
@@ -101,7 +107,16 @@
   function start(solo=false){
     race=Snow.create(save,level,solo);
     countdown=2.55;flash=tip='';acc=0;
-    $('#burst').innerHTML='';$('#flight').innerHTML='';
+    burst.innerHTML=flight.innerHTML=chain.innerHTML=coach.innerHTML='';
+    chain.dataset.move='';
+    route.querySelectorAll('em').forEach(el=>el.remove());
+    dots=race.rivals.map(r=>{
+      const dot=document.createElement('em');
+      dot.title=riders[r.rider][0];
+      dot.style.backgroundColor=r.rider===0?'#ff3822':boards[r.rider][2];
+      dot.style.top=(r.slot*33.33+16.67)+'%';
+      route.append(dot);return dot;
+    });
     audio.pause(false);audio.music(level>=3?'night':'day');
     screen('race');draw(race,0);updateHud();audio.effect('count');
   }
@@ -114,14 +129,20 @@
   function finish(){
     const win=race.won,solo=race.solo,earned=Snow.complete(save,race),n=level+1;
     store();audio.music('');audio.effect(win||solo?'win':'crash');
-    const result=solo?'Run complete':win?n===5?'Champion!':'Victory!':'2nd place';
+    const result=solo?'Run complete':win?n===5?'Champion!':'Victory!':place[race.place]+' place';
     const next=win&&n<5;
+    const field=Snow.order(race);
+    const ranking=solo?'':'<div class="ranking">'+field.map((r,i)=>
+      '<div class="'+(r===race?'mine':'')+'"><b>'+place[i+1]+'</b>'+portrait(r.rider)+
+      riders[r.rider][0]+(r===race?' (you)':'')+'<span>'+
+      (r.finishTime?time(r.finishTime):Math.ceil(race.course.length-r.dist)+' m left')+'</span></div>').join('')+'</div>';
+    const stats=[['Time',time(race.time)],['Tricks',race.landed],['Grinds',race.grinds],['Wipeouts',race.falls],['Style',int(race.score)]];
     screen('results','<section class="wrap results"><h2>'+result+'</h2><div class="split"><div class="detail">'+
-      '<h4>'+courses[level].name+'</h4><div class="stats">'+
-      [['Time',time(race.time)],['Tricks landed',race.landed],['Grinds',race.grinds],['Wipeouts',race.falls],['Style',int(race.score)]].map(([k,v])=>'<div>'+k+' <b>'+v+'</b></div>').join('')+
+      '<h4>'+courses[level].name+'</h4>'+ranking+'<div class="stats">'+
+      stats.slice(solo?0:1).map(([k,v])=>'<div>'+k+' <b>'+v+'</b></div>').join('')+
       '</div></div><div class="detail">'+(earned?'<div class="rival">'+portrait(n)+'<div><small>Unlocked</small><h3>'+riders[n][0]+'</h3></div></div>'+
-      '<div class="reward">'+icon('bolt')+boards[n][0]+' board</div>':'<h3>'+ (win?'1st place':solo?'Solo run':riders[n][0]+' wins')+'</h3><p>'+
-      (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat '+riders[n][0]+'!':'Hold '+(touch?'Flip':'Space')+' on blue ramps to chain tricks for speed.')+'</p>')+
+      '<div class="reward">'+icon('bolt')+boards[n][0]+' board</div>':'<h3>'+ (win?'1st place':solo?'Solo run':riders[field[0].rider][0]+' wins')+'</h3><p>'+
+      (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat all three rivals!':'Hold '+(touch?'Flip':'Space')+' on blue ramps to chain tricks for speed.')+'</p>')+
       label(next?'Next race':'Race again',next?'race':'retry',next?'next':'restart','primary')+
       '<div class="pair"><button data-do="career">Career</button><button data-do="locker">Gear</button></div></div></div></section>');
   }
@@ -190,25 +211,27 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   window.addEventListener('blur',pause);
   const rank=$('#rank'),route=$('#route'),clock=$('#clock'),speed=$('#speed'),coach=$('#coach'),flight=$('#flight'),burst=$('#burst'),count=$('#count');
-  const myDot=route.querySelector('i'),oppDot=route.querySelector('em'),fill=route.querySelector('b');
+  const myDot=route.querySelector('i'),fill=route.querySelector('b'),chain=$('#chain');
+  let dots=[];
   function say(event){
     audio.effect(event.type);
     if(event.text){
       burst.className=event.type;
-      burst.innerHTML='<aside>'+portrait(event.type==='crash'?level+1:race.rider)+'</aside><section><strong>'+event.text+'</strong><b>'+event.sub+(event.type==='boost'?' &nbsp; BOOST!':'')+'</b></section>';
+      burst.innerHTML='<aside>'+portrait(race.rider)+'</aside><section><strong>'+event.text+'</strong><b>'+event.sub+(event.type==='boost'?' &nbsp; BOOST!':'')+'</b></section>';
       flash=race.time+1.16;
     }
   }
   function updateHud(){
-    const a=race.air,r=race.rival,lead=race.dist-r.dist,km=Math.round(3.6*race.speed);
-    const pos=race.solo?'Solo':lead>=0?'1st':'2nd';
+    const a=race.air,field=Snow.order(race),position=field.indexOf(race)+1,km=countdown>0?0:Math.round(3.6*race.speed);
+    const pos=race.solo?'Solo':place[position];
+    const lead=race.solo?0:race.dist-field[position===1?1:0].dist;
     if(rank.dataset.pos!==pos){
       rank.dataset.pos=pos;
-      rank.innerHTML='<b>'+pos+'</b><small></small>';
+      rank.innerHTML='<b>'+pos+'</b>'+(race.solo?'':'<em>/4</em>')+'<small></small>';
     }
-    rank.lastChild.textContent=race.solo?int(race.score)+' pts':Math.round(Math.abs(lead))+' m '+(lead>=0?'ahead':'back');
+    rank.lastChild.textContent=race.solo?int(race.score)+' pts':race.time===0?'Starting grid':Math.round(Math.abs(lead))+' m '+(lead>=0?'ahead':'back');
     myDot.style.left=fill.style.width=(100*race.dist/race.course.length)+'%';
-    oppDot.hidden=race.solo;oppDot.style.left=Math.min(100,100*r.dist/race.course.length)+'%';
+    race.rivals.forEach((r,i)=>dots[i].style.left=100*r.dist/race.course.length+'%');
     clock.textContent=race.time?time(race.time):'0:00.00';
     const ticks=Math.ceil(10*race.boost/5);
     if(speed.dataset.v!==km+'/'+ticks){
@@ -224,10 +247,18 @@
     if(race.time<2.75 && level===0)guide='Hold <b>'+(touch?'Flip':'Space')+'</b> on the blue ramp!';
     if(race.rail)guide='<b>Grind!</b> '+Math.round(race.dist-race.rail.d)+' m &nbsp; • &nbsp; Jump for a rail pop';
     if(tip!==guide){coach.innerHTML=guide;tip=guide}
+    const move=a&&(a.trick?.key||a.moves.at(-1));
+    const number=move?a.moves.length+Number(!!a.trick):0;
+    const stamp=move?move+number:race.rail?'rail':'';
+    if(stamp!==chain.dataset.move){
+      chain.dataset.move=stamp;
+      chain.innerHTML=move?'<section><b>'+number+'×</b><strong>'+Snow.tricks[move][0]+'</strong></section>':
+        race.rail?'<section><b>GRIND!</b></section>':'';
+    }
     if(a){
       const left=a.duration-a.t;
-      const desc=a.trick?Snow.tricks[a.trick.key][0]:(left<.56?'Land it!':a.moves.length?'Link tricks!':touch?'Hold flip!':'Hold space!');
-      flight.innerHTML=(a.moves.length?a.moves.length+'× ':'')+desc+'<div><i style="width:'+100*left/a.duration+'%"></i></div>';
+      const desc=left<.56?'Land it!':move?'Air '+left.toFixed(1)+'s':touch?'Hold flip!':'Hold space!';
+      flight.innerHTML=desc+'<div><i style="width:'+100*left/a.duration+'%"></i></div>';
     }else if(flight.innerHTML)flight.innerHTML='';
   }
   function frame(now){
