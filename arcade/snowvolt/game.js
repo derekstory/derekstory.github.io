@@ -35,7 +35,6 @@
   let finishTime=0,earned=false,story=false,scene=0,line=0;
   const currentRider=()=>story?0:save.rider;
   const unlocksRider=n=>n<riders.length&&!(save.legacyChamp&&n>5);
-  const modeName=()=>story?'Story Mode':'Quick Race';
   const sheets=['lastlift','rivals','beacons'];
   const loaded=new Set();
   function prepareScene(chapter){
@@ -79,6 +78,40 @@
       label('Story Mode','trophy','story','primary')+label('Quick Race','fast','quick')+
       label('Riders & Boards','gear','locker')+label('How to play','help','help')+'</nav></div>');
   }
+  const perks=[
+    'Quick fall recovery','35% longer boosts','Easier grinds, 2× boost time','Faster starts and top speed',
+    '25% faster rotations','Boost grows with streak','2× pickup range','2× pad boost time',
+    '20% more ramp airtime','Shield and quick recovery','Faster, stronger trick boosts'
+  ];
+  function quickHeading(step){
+    const names=['Rider','Board','Course'];
+    const path=names.map((name,i)=>{
+      if(i<step){
+        const selection=i===0?riders[save.rider][0]:boards[save.board][0];
+        const badge=i===0?portrait(save.rider):icon('bolt');
+        return '<button data-do="'+(i===0?'quick':'quickBoard')+'" aria-label="Change '+name.toLowerCase()+', '+selection+'">'+badge+selection+'</button>';
+      }
+      return '<span'+(i===step?' aria-current="step"':'')+'>'+name+'</span>';
+    }).join(icon('right'));
+    return '<div class="quick-heading"><h2>Choose '+names[step]+'</h2><div class="quick-steps">'+path+'</div></div>';
+  }
+  function quickPick(kind){
+    const decks=kind==='board',list=decks?boards:riders,limit=decks?save.wins:Snow.riderLimit(save);
+    const cards=list.map(([name],i)=>{
+      const locked=i>limit,chosen=i===save[kind];
+      const preview=decks?board(i):portrait(i);
+      const description=locked?'Win '+courses[i-1].name:decks?perks[i]:'';
+      return '<button class="pick'+(chosen?' selected':'')+'" data-do="pick" data-i="'+i+'" '+
+        (locked?'disabled':'aria-pressed="'+chosen+'"')+' style="--paint:'+(decks?boards[i][2]:Snow.color(i))+'">'+
+        '<div class="pick-art">'+preview+'</div>'+
+        '<div class="pick-name">'+name+icon(locked?'lock':chosen?'check':'right')+'</div>'+
+        (description?'<span>'+description+'</span>':'')+'</button>';
+    }).join('');
+    screen(decks?'quickBoard':'quickRider','<section class="wrap quick-picker">'+quickHeading(decks?1:0)+
+      '<div class="picks '+(decks?'pick-boards':'pick-riders')+'">'+cards+'</div>'+
+      '<small class="pick-hint">'+(limit<list.length-1?icon('lock')+' Unlock more in Story Mode':
+      icon('check')+' All '+(decks?'boards':'riders')+' unlocked')+'</small></section>');
+  }
   function coursesMenu(){
     audio.music('menu');
     if(story)prepareScene(level);
@@ -90,19 +123,22 @@
     const goal=level<save.wins?'Finish 1st to continue':'Win '+(unlocksRider(n)?riders[n][0]+' &amp; ':'')+boards[n][0];
     const reward=story&&!cleared?goal:
       best.time?'Best &nbsp; '+time(best.time)+' &nbsp; • &nbsp; '+int(best.style)+' pts':
-      old.time?'Classic best &nbsp; '+time(old.time):story?'Chapter cleared':'Unlock courses in Story Mode';
+      old.time?'Classic best &nbsp; '+time(old.time):story?'Chapter cleared':wins>=courses.length-1?'Set your first time':'Unlock courses in Story Mode';
     const list=courses.map((course,i)=>{
       const locked=i>wins;
       return '<button class="course '+(level===i?'selected':'')+'" data-do="course" data-i="'+i+'" style="--track:'+bg(i)+'" '+(locked?'disabled':'')+'>'+
         '<small>'+two(i+1)+'</small><span>'+course.name+'</span>'+icon(locked?'lock':i<wins?'check':'right')+'</button>';
     }).join('');
     const complete=story&&wins===courses.length&&n===courses.length;
-    screen('courses','<section class="wrap"><h2>'+modeName()+' <small>'+(story?wins+' / '+courses.length+' wins':lastOpenLevel()+1+' / '+courses.length+' open')+'</small></h2>'+
+    const heading=story?'<h2>Story Mode <small>'+wins+' / '+courses.length+' wins</small></h2>':quickHeading(2);
+    const kit=story?'<button class="kit" data-do="locker">'+icon('gear')+' '+riders[currentRider()][0]+' &nbsp;/&nbsp; '+boards[save.board][0]+icon('right')+'</button>':
+      '<small class="course-count">'+icon('race')+' '+(lastOpenLevel()+1)+' / '+courses.length+' courses open</small>';
+    screen('courses','<section class="wrap">'+heading+
       '<div class="split"><div class="rows">'+list+'</div><div class="detail"><small class="field-info">'+
       (story?two(n)+' &nbsp; '+LastLift[level][0]:chosen.name)+' <span>'+int(chosen.length)+' m</span></small>'+
       '<div class="field">'+field+'</div>'+
       '<div class="reward">'+icon(cleared?'check':'trophy')+reward+'</div>'+
-      '<button class="kit" data-do="locker">'+icon('gear')+' '+riders[currentRider()][0]+' &nbsp;/&nbsp; '+boards[save.board][0]+icon('right')+'</button>'+
+      kit+
       label(story?(cleared?'Replay chapter':'Play chapter'):'Race now','race',story?'chapter':'start','primary')+
       '<div class="pair"><button data-do="'+(story?'start':'solo')+'">'+(story?'Skip to race':'Solo run')+'</button>'+
       (complete?'<button data-do="ending">Epilogue</button>':'<button data-do="help">How to play</button>')+'</div></div></div></section>');
@@ -213,7 +249,8 @@
       '</div></div><div class="detail">'+(earned?reward:'<h3>'+ (win?'1st place':solo?'Solo run':riders[field[0].rider][0]+' wins')+'</h3><p>'+
       (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat all nine rivals!':'Hold '+(touch?'Flip':'Space')+' on snow ramps to chain tricks for speed.')+'</p>')+
       label(next?(finalChapter?'Epilogue':'Next chapter'):'Race again',next?'race':'retry',next?(finalChapter?'ending':'next'):'restart','primary')+
-      '<div class="pair"><button data-do="courses">'+modeName()+'</button><button data-do="locker">Gear</button></div></div></div></section>');
+      '<div class="pair"><button data-do="courses">'+(story?'Story Mode':'Courses')+'</button>'+
+      (story?'<button data-do="locker">Gear</button>':'<button data-do="quick">Change rider</button>')+'</div></div></div></section>');
   }
   function activate(action,i){
     audio.enable();audio.effect('tap');
@@ -221,14 +258,25 @@
       case 'sound':save.muted=!save.muted;store();audio.setMuted(save.muted);chrome();break;
       case 'expand':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});break;
       case 'back':
-        if(page==='courses')title();
+        if(page==='quickRider')title();
+        else if(page==='quickBoard')quickPick('rider');
+        else if(page==='courses'){if(story)title();else quickPick('board')}
         else if(page==='paused')activate('resume');
         else if(page==='results'||page==='scene'||page==='confirmRestart')coursesMenu();
         else if(returnPage==='paused') {page='race';pause()}
         else if(returnPage==='courses')coursesMenu();else title();
         break;
-      case 'story':case 'quick':
-        story=action==='story';if(story)level=lastOpenLevel();coursesMenu();break;
+      case 'story':story=true;level=lastOpenLevel();coursesMenu();break;
+      case 'quick':story=false;quickPick('rider');break;
+      case 'quickBoard':quickPick('board');break;
+      case 'pick':{
+        const rider=page==='quickRider',key=rider?'rider':'board';
+        if(i>=0&&i<=(rider?Snow.riderLimit(save):save.wins)){
+          save[key]=i;store();
+          if(rider)quickPick('board');else coursesMenu();
+        }
+        break;
+      }
       case 'courses':coursesMenu();break;
       case 'resetStory':confirmRestart();break;
       case 'confirmRestart':
@@ -297,7 +345,7 @@
     if(k==='Escape'||k==='KeyP'){
       if(page!=='title')activate(page==='race'?'pause':'back');
     }else if(k==='Enter'&&page!=='race'&&!e.target.closest('button,a')){
-      e.preventDefault();menu.querySelector('.primary')?.click();
+      e.preventDefault();menu.querySelector('.primary,.pick.selected')?.click();
     }else if(page==='courses'&&['ArrowUp','ArrowDown'].includes(k)){
       e.preventDefault();activate('course',clamp(level+(k==='ArrowUp'?-1:1),0,lastOpenLevel()));
     }

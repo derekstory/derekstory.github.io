@@ -480,3 +480,82 @@ body[data-page=scene] main::after{display:none}
   .novel .face,.speech{animation:line-in .16s ease-out}
   @keyframes line-in{from{opacity:.32;translate:-.5em 0}}
 }
+
+/* Quick Race. The previous selections are shortcuts back to those steps. */
+.quick-heading,.quick-steps,.quick-steps>*,.pick-hint,.course-count,.pick-name{display:flex;align-items:center}
+.quick-heading{justify-content:space-between;gap:1vw}
+.quick-heading h2{font-size:min(4.65vw,7.5vh,68px);padding-right:.12em}
+.quick-steps{gap:.25em;padding:0 .24em;font:italic 1000 min(1.28vw,2.12vh,19px) var(--sport);text-transform:uppercase}
+.quick-steps>svg{width:1em;color:#88bfe9}
+.quick-steps>button,.quick-steps>span{height:2.52em;gap:.5em;padding:0 .86em;border-radius:.38em;background:#081634dc;border:1px solid #7db3e7;transform:skew(-7deg)}
+.quick-steps .face{width:1.86em;border-radius:.21em}
+.quick-steps>button{color:var(--sky)}
+.quick-steps>span{color:#b7cfe6}
+.quick-steps>[aria-current]{color:var(--ink);background:var(--gold);border-color:#fffeac;box-shadow:0 .17em #bc6d14}
+.course-count{gap:.46em}
+.quick-picker{gap:min(2.5vh,22px);padding-top:6vh}
+.picks{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space);--space:min(1.25vw,1.95vh,19px)}
+.pick{position:relative;min-width:0;isolation:isolate;display:flex;flex-direction:column;justify-content:center;align-items:stretch;
+  overflow:hidden;border:2px solid #a9d6ff;border-radius:min(1.35vh,12px);background:linear-gradient(124deg,#132d59,#07132e 85%);
+  box-shadow:0 .28em 0 #061330d9;transform:skew(-3deg);font-size:min(1.6vw,2.64vh,23px);text-align:left}
+.pick-art{display:grid;place-items:center;position:relative;min-height:0;overflow:hidden}
+.pick-name{position:relative;justify-content:space-between;gap:.28em;line-height:1.14;letter-spacing:-.015em}
+.pick-name>svg{height:1em;width:1em;color:var(--sky)}
+.pick>span{display:block;color:#d0e9ff;font:700 .705em/1.14 Arial,sans-serif;text-transform:none}
+.pick-riders .pick{width:calc((100% - 4 * var(--space))/5)}
+.pick-riders .pick-art{height:min(16.4vw,22.7vh,202px)}
+.pick-art .face{position:absolute;top:50%;translate:0 -50%;width:101%;border-radius:0}
+.pick-riders .pick-art::after{content:'';position:absolute;inset:auto 0 0;height:4px;background:var(--paint)}
+.pick-riders .pick-name{padding:.52em .68em}
+.pick-riders .pick:disabled .pick-name{padding:.18em .68em 0}
+.pick-riders .pick>span{padding:0 .96em .3em}
+.pick-boards .pick{width:calc((100% - 3 * var(--space))/4);height:min(19.6vh,14vw,165px)}
+.pick-boards .pick-art{flex:1;background:linear-gradient(140deg,#14295380,#061333df),repeating-linear-gradient(124deg,transparent 0 6%,#ffffff3b 6% 7%),var(--paint)}
+.pick-boards .deck{width:67%;rotate:-10deg;transform:skew(3deg);box-shadow:0 .13em #102141,0 .32em .48em #0008}
+.pick-boards .pick-name{padding:.34em .64em .14em}
+.pick-boards .pick>span{padding:0 .9em .68em}
+.pick:disabled{border-color:#7a95b5;color:#d3dff4}
+.pick:disabled .pick-art{filter:saturate(.44) brightness(.7)}
+.pick:disabled .pick-name>svg{color:#bccee9}
+.pick.selected{border-color:var(--gold);box-shadow:0 3px #ba6e0e,0 0 0 2px var(--ink);background:var(--gold);color:var(--ink)}
+.pick.selected .pick-name>svg,.pick.selected>span{color:inherit}
+.pick-hint{justify-content:center;gap:.5em;font-size:clamp(11px,1.83vh,18px);color:#fff;text-shadow:0 2px 3px #011432}
+.pick-hint svg{color:var(--gold)}
+@media(hover:hover){
+  .pick:enabled:hover,.pick:focus-visible{border-color:var(--gold);translate:0 -3px}
+  .pick.selected:hover{color:var(--ink)}
+}
+@media(max-aspect-ratio:1/1){
+  .quick-heading{flex-direction:column;gap:1vh}
+  .quick-heading h2{font-size:min(8vw,4.6vh)}
+  .quick-steps{font-size:min(3vw,1.6vh,15px)}
+  .quick-steps>button,.quick-steps>span{height:2.85em;padding:0 .7em}
+  .quick-picker{gap:1.7vh;padding-top:max(54px,7vh)}
+  .picks{--space:min(2vw,1vh,12px)}
+  .pick{font-size:min(3.54vw,2.08vh,19px);border-radius:7px}
+  .pick-riders .pick,.pick-boards .pick{width:calc((100% - var(--space))/2)}
+  .pick-riders .pick{display:grid;grid-template-columns:42% 1fr;grid-template-rows:1fr 1fr;align-items:center;height:min(13vh,21vw,118px)}
+  .pick-riders .pick-art{height:100%;grid-row:1/3}
+  .pick-riders .face{height:100%;width:auto;max-height:150%}
+  .pick-riders .pick-art::after{inset:0 0 0 auto;height:auto;width:3px}
+  .pick-riders .pick-name{grid-row:1/3;padding:0 .5em}
+  .pick-riders .pick:disabled .pick-name{grid-row:1;align-self:end;padding:0 .48em .17em}
+  .pick-riders .pick>span{padding:.12em .62em;align-self:start}
+  .pick>span{font-size:min(2.55vw,1.6vh,14px)}
+  .pick-boards .pick{height:min(10.6vh,22vw,115px)}
+  .pick-boards .pick-name{padding:.21em .6em .05em}
+  .pick-boards .pick>span{padding:0 .78em .46em;letter-spacing:-.015em}
+  .pick-boards .deck{width:min(60%,13vh);rotate:-8deg;border-width:1px}
+  .pick-boards .deck i{border-width:1px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .quick-picker{gap:2vh;padding-top:10vh;width:min(91vw,161vh)}
+  .quick-heading h2{font-size:min(4vw,7vh)}
+  .quick-steps{font-size:2.59vh}
+  .pick{font-size:min(1.98vw,3.36vh)}
+  .pick>span{font-size:2.44vh}
+  .pick-boards .pick{height:20.75vh}
+  .pick-boards .pick-name{padding-top:.15em}
+  .pick-boards .deck,.pick-boards .deck i{border-width:1px}
+  .pick-hint{font-size:2.75vh}
+}
