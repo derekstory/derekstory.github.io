@@ -26,8 +26,63 @@ const Rift = (() => {
     v:[7,'wasp'], s:[8,'dart'], c:[8,'wasp'], w:[8,'eye'], l:[7,'wasp'],
     d:[6,'moth'], h:[10,'dart'], o:[8,'eye'], r:[5,'tank'], m:[9,'mine'], f:[10,'wasp']
   };
+  // Fast squadrons fly in between the main formations. Their first half
+  // second is a visible approach, before they can fire, collide or be hit.
+  const wings = {
+    flank: [10, 'dart'], wheel: [11, 'wasp'], sweep: [12, 'moth'],
+    blitz: [16, 'dart'], escort: [6, 'wasp']
+  };
+  const rotations = [
+    ['flank','sweep','wheel','flank','sweep','blitz'],
+    ['sweep','wheel','blitz','flank','wheel','sweep'],
+    ['wheel','flank','sweep','blitz','flank','wheel']
+  ];
+  const entrance = .48;
+  function wingPosition(e) {
+    const {form,i,side,age,base,speed}=e;
+    const t=Math.max(0,age-entrance), row=i>>1;
+    const approach=clamp(1-age/entrance,0,1);
+    let x,y;
+    switch(form){
+      case 'flank': {
+        // Two lines bank in from opposite corners and trade lanes.
+        const turn=Math.max(0,t-row*.14);
+        x=788+row*99-speed*turn;
+        y=363+side*(231-14*row-344*Math.sin(turn*1.36)**2);
+        break;
+      }
+      case 'sweep': {
+        const lane=i%4, rank=Math.floor(i/4);
+        x=798+rank*130+lane*35-speed*t;
+        y=360+base*((lane-1.5)*103+79*Math.sin(t*3+rank*.8));
+        break;
+      }
+      case 'wheel': {
+        const angle=i*TAU/10+base*t*2.2;
+        const radius=e.ace?0:158+24*Math.sin(t*4);
+        x=939-99*t-speed*Math.max(0,t-2.05)+Math.cos(angle)*radius;
+        y=363+base*59*Math.sin(t*2.6)+Math.sin(angle)*radius;
+        break;
+      }
+      case 'blitz': {
+        const col=i%4, rank=Math.floor(i/4);
+        x=789+col*109+47*(rank%2)-speed*t*1.17;
+        y=362+(rank-1.5)*121+56*Math.sin(t*4+col*.86);
+        break;
+      }
+      case 'escort':
+        x=744+row*99-speed*t;
+        y=360+side*(197+41*Math.cos(row+t*3)-129*Math.sin(t*1.47)**2);
+        break;
+    }
+    e.x=x+(W+80-x)*approach**2;
+    e.y=y+((side>0?665:55)-y)*approach**2;
+  }
+  const inPlay = e => e.isBoss ? e.x<W+18 :
+    e.age>=0 && e.x>=0 && e.x<=W-e.r && (!e.wing || e.age>=entrance);
   // Coordinates are sampled from the age of each ship, independent of frame rate.
   function position(e) {
+    if(e.wing){wingPosition(e);return;}
     const {form:f,age:t,i,side:k,base:b,speed:s} = e;
     const p=t*s, a=i>>1;
     let x=W+38-p, y=b;
@@ -60,10 +115,28 @@ const Rift = (() => {
     return {
       stage, spec, score, best, target:best, record:score>0 && score>=best, time:0, world:0,
       state:'flight', wave:0, next:.18, kills:0, chain:0, multiplier:1, timer:0,
+      nextDrop:3, drops:0, pulses:[],
       player:{x:174,y:360,dy:0,hp:HULL,shield:0,immune:0,boost:0,cool:0,
         fire:0,missile:0,taps:{},buffs:{}},
       foes:[], bullets:[], shots:[], pickups:[], rays:[], events:[], boss:null
     };
+  }
+  function squadron(g,form,delay=0) {
+    const [count,kind]=wings[form];
+    const base=(g.stage+g.wave)%2 ? -1 : 1;
+    for(let i=0;i<count;i++){
+      const ace=form==='wheel' && i===10;
+      const type=ace?'tank':kind;
+      const side=i%2===0?1:-1;
+      const stagger=form==='wheel'?0:(i>>1)*.052;
+      // Most of the small ships are rammers. Only the leads fire a volley.
+      const gunner=ace || (form!=='escort' && (i===1 || (i===6 && g.wave>0)));
+      const hp=ace?14+g.stage:form==='sweep'?2:1;
+      g.foes.push({form,i,side,base,wing:true,ace,type,x:1500,y:360,
+        age:-delay-stagger,speed:295+g.stage*6,r:ace?39:17,
+        hp,max:hp,value:ace?650:90,
+        fire:gunner?entrance+(i===1?0:.29):Infinity,flash:0});
+    }
   }
   function event(g,type,x,y,props={}) { g.events.push({type,x,y,...props}); }
   function press(g,dir) {
@@ -100,8 +173,13 @@ const Rift = (() => {
       g.foes.push({form,i,side,base,speed,type,x:1500,y:base,age:-delay,r,value,
         hp,fire:.87+((i*7+g.wave*3)%11)*.135,flash:0});
     }
-    g.wave++; g.next=g.world+4.22-g.stage*.067;
-    if(g.wave===g.spec.plan.length) g.next+=3.15;
+    const interval=4.02-g.stage*.055;
+    const cycle=rotations[g.stage%rotations.length];
+    const finale=g.wave===g.spec.plan.length-1;
+    squadron(g,finale?'wheel':cycle[g.wave*2%cycle.length]);
+    squadron(g,finale?'blitz':cycle[(g.wave*2+1)%cycle.length],interval*.5);
+    g.wave++;
+    g.next=g.time+interval+(finale ? .55 : 0);
   }
   function bullet(g,x,y,angle,speed,r=7,color='#ff4766') {
     g.bullets.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,r,color});
@@ -110,10 +188,11 @@ const Rift = (() => {
     for(let i=0;i<n;i++) bullet(g,e.x,e.y,angle+(i-(n-1)/2)*gap,speed,r,color);
   }
   function fireEnemy(g,e) {
-    if(e.x>W-18 || e.x<g.player.x+100 || e.type==='mine')return;
+    if(!inPlay(e) || e.x<g.player.x+147 || e.type==='mine')return;
     const angle=Math.atan2(g.player.y-e.y,g.player.x-e.x);
     const speed=197+g.stage*10;
-    if(e.type==='sniper') ray(g,e.y,18);
+    if(e.wing)fan(g,e,e.ace?5:1,angle,.25,speed+79,'#ff644f',8);
+    else if(e.type==='sniper') ray(g,e.y,18);
     else if(e.type==='tank')fan(g,e,3,angle,.25,speed,'#ff7046',8);
     else if(e.type==='moth')fan(g,e,2,angle,.15,speed,'#ff63a9');
     else if(e.type==='eye' || (e.i+g.wave)%(g.stage<3?3:2)===0)
@@ -125,7 +204,7 @@ const Rift = (() => {
   function enterBoss(g) {
     const hp=74+g.stage*8+(g.stage===9?38:0);
     g.boss={isBoss:true,x:1450,y:360,r:98,age:0,hp,max:hp,flash:0,fire:1.85,cycle:0,step:0,
-      angle:0,barrier:0,phase:false,burst:0,recover:0};
+      angle:0,barrier:0,phase:false,burst:0,recover:0,escort:2.7,sorties:0,escortsDown:0};
     event(g,'alarm',640,330);
   }
   function attack(g,b) {
@@ -185,6 +264,13 @@ const Rift = (() => {
   }
   function moveBoss(g,dt){
     const b=g.boss; b.age+=dt; b.flash-=dt;
+    b.escort-=dt;
+    // Finite reserves keep delaying a kill from yielding unlimited points.
+    if(b.escort<=0 && b.sorties<5){
+      squadron(g,'escort');
+      b.sorties++;
+      b.escort=b.phase?4.8:6.4;
+    }
     const t=b.age;
     b.barrier-=dt;
     b.recover-=dt;
@@ -206,7 +292,11 @@ const Rift = (() => {
     if(!p.hp){g.state='lost';event(g,'explode',p.x,p.y,{large:true});}
   }
   function hit(g,e,damage) {
-    if(!e || e.hp<=0 || g.state!=='flight')return;
+    if(!e || e.hp<=0 || !inPlay(e) || g.state!=='flight')return;
+    if(e.ace){
+      if(e.flash>0)return;
+      damage=Math.min(3,damage);
+    }
     if(e.isBoss){
       // The core can absorb a whole volley at once. Nova bypasses this armor.
       if(e.barrier>0)return;
@@ -232,15 +322,28 @@ const Rift = (() => {
       event(g,'victory',e.x,e.y);return;
     }
     event(g,'explode',e.x,e.y);
+    if(e.ace){
+      g.pulses.push({x:e.x,y:e.y,age:0});
+      event(g,'detonate',e.x,e.y);
+    }
     if(!e.value)return;
     g.kills++;g.chain++;
     g.multiplier=Math.min(5,1+Math.floor(g.chain/6));
     const gain=addScore(g,e.value*g.multiplier);
     event(g,'points',e.x,e.y,{text:'+'+gain});
-    if((g.kills-3)%5===0){
-      let key=drops[(Math.floor((g.kills-3)/5)+g.stage*3)%drops.length];
-      if(g.player.hp<=2 && g.kills%2===0)key='repair';
+    if(e.form==='escort'){
+      // Reward taking on the boss's escorts, even after the stage buffs expire.
+      const count=++g.boss.escortsDown;
+      if(count%8===0){
+        const key=g.player.hp<=3?'repair':count%16===0?'seekers':'spread';
+        g.pickups.push({key,x:e.x,y:e.y,age:0});
+      }
+    }else if(g.kills===g.nextDrop){
+      let key=drops[(g.drops+g.stage*3)%drops.length];
+      if(g.player.hp<=2 && g.drops%2===1)key='repair';
       g.pickups.push({key,x:e.x,y:e.y,age:0});
+      g.drops++;
+      g.nextDrop+=g.drops===1?7:18;
     }
   }
   function collect(g,key) {
@@ -294,7 +397,7 @@ const Rift = (() => {
   function closest(s,targets,max,skip){
     let result;
     for(const e of targets){
-      if(e===skip || e.hp<=0 || e.x>W+5)continue;
+      if(e===skip || e.hp<=0 || !inPlay(e))continue;
       const d=(s.x-e.x)**2+(s.y-e.y)**2;
       if(d<max*max){max=Math.sqrt(d);result=e;}
     }
@@ -312,7 +415,7 @@ const Rift = (() => {
       }
       s.x+=dt*s.vx;s.y+=dt*s.vy;
       for(const e of targets){
-        if(e.hp<=0 || e.x>W+18 || s.passed?.has(e) || !near(s,e,e.r+10,e.r*.83+6))continue;
+        if(e.hp<=0 || !inPlay(e) || s.passed?.has(e) || !near(s,e,e.r+10,e.r*.83+6))continue;
         hit(g,e,s.damage);event(g,'impact',s.x,s.y);
         if(b.arc){
           const other=closest(e,targets,320,e);
@@ -328,6 +431,17 @@ const Rift = (() => {
     }
     g.shots=g.shots.filter(s=>!s.done && s.x<W+28 && s.x>-10 && s.y>0 && s.y<H);
   }
+  function shockwaves(g,dt){
+    for(const pulse of g.pulses){
+      pulse.age+=dt;
+      pulse.r=359*(1-(1-clamp(pulse.age/.46,0,1))**2);
+      for(const e of g.foes){
+        if(!e.ace && near(pulse,e,pulse.r,pulse.r))hit(g,e,12);
+      }
+      g.bullets=g.bullets.filter(b=>!near(pulse,b,pulse.r,pulse.r));
+    }
+    g.pulses=g.pulses.filter(p=>p.age<.46);
+  }
   function step(g,keys={}) {
     const dt=STEP;
     if(g.state==='lost'){g.timer+=dt;return;}
@@ -341,22 +455,26 @@ const Rift = (() => {
     movePlayer(g,dt,keys);
     const delta=p.buffs.freeze ? dt*.48 : dt;
     g.world+=delta;
-    if(g.world>=g.next && !g.boss){
+    if(g.time>=g.next && !g.boss){
       if(g.wave<g.spec.plan.length)spawn(g);
       else enterBoss(g);
     }
     if(g.boss)moveBoss(g,delta);
     for(const e of g.foes){
-      e.age+=delta;
+      const before=e.age;
+      // Time Slip slows enemies on the field without delaying later waves.
+      e.age+=e.age<0 ? dt : delta;
       if(e.age<0)continue;
+      if(e.wing && e.i===0 && before<=0 && e.age>0)event(g,'arrival',W,360,{form:e.form});
       position(e); e.flash-=dt;e.fire-=delta;
-      if(e.fire<=0){fireEnemy(g,e);e.fire=2.75-g.stage*.075;}
+      if(e.fire<=0){fireEnemy(g,e);e.fire=e.wing?Infinity:2.75-g.stage*.075;}
     }
     const targets=g.boss?[...g.foes,g.boss]:g.foes;
     resolveShots(g,dt,targets);
     if(g.state!=='flight')return;
+    if(g.pulses.length)shockwaves(g,dt);
     for(const e of targets){
-      if(e.hp<=0 || !near(p,e,e.r+13,e.r*.78+7))continue;
+      if(e.hp<=0 || !inPlay(e) || !near(p,e,e.r+13,e.r*.78+7))continue;
       if(!e.isBoss && p.boost>0)hit(g,e,10);
       else if(!e.isBoss && p.immune<=0){hurt(g);e.hp=0;event(g,'explode',e.x,e.y);}
       else if(e.isBoss)hurt(g);
@@ -385,6 +503,6 @@ const Rift = (() => {
       if(item.x>-25)g.pickups.push(item);
     }
   }
-  return {create,step,press,collect,addScore,position,powers,HULL,W,H,STEP,clamp};
+  return {create,step,press,collect,addScore,position,powers,HULL,W,H,STEP,clamp,entrance};
 })();
 if(typeof module!=='undefined')module.exports=Rift;

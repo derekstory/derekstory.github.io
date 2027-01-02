@@ -55,13 +55,13 @@ const View = (() => {
     }));
   }
   const particles=[];
-  let notice,alarm,record,shake,flash,travel;
+  let notice,alarm,record,shake,flash,travel,chainPop;
   const stars=Array.from({length:196},(_,i)=>({
     x:Math.random()*W,y:Math.random()*H,depth:1+Math.random()*3,phase:i*2.4
   }));
   function reset(g){
     art(g.spec.art);
-    particles.length=0;notice=alarm=record=null;shake=flash=travel=0;
+    particles.length=0;notice=alarm=record=null;shake=flash=travel=chainPop=0;
   }
   function rect(x,y,w,h,color){
     c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
@@ -133,7 +133,14 @@ const View = (() => {
       case 'boost':burst(x,y,ice,24);fx('ring',x,y,ice,.3,{r:85});break;
       case 'block':burst(x,y,ice);fx('ring',x,y,ice,.45,{r:91});break;
       case 'explode':blast(x,y,e.large?2:1);break;
-      case 'points':fx('text',x,y,gold,.73,{text:e.text,vy:-73,vx:-18});break;
+      case 'points':
+        chainPop=.18;
+        fx('text',Math.min(x,W-43),y,gold,.53,{text:e.text,vy:-90,vx:-40});
+        break;
+      case 'detonate':
+        blast(x,y,1.55);shake=.3;
+        fx('text',x,y-42,gold,1.15,{text:'ACE DOWN',vy:-65,size:28});
+        break;
       case 'shoot':fx('flare',x,y,ice,.085,{r:62});break;
       case 'damage':
         burst(x,y,red,32);flash=.28;shake=.25;break;
@@ -151,7 +158,7 @@ const View = (() => {
     }
   }
   function update(g){
-    shake-=STEP;flash-=STEP;record-=STEP;alarm-=STEP;
+    shake-=STEP;flash-=STEP;record-=STEP;alarm-=STEP;chainPop-=STEP;
     if(notice)notice.life-=STEP;
     const p=g.player;
     travel+=STEP*(1+(p.boost>0?5:0)+Math.max(0,g.timer-.6)*10);
@@ -194,7 +201,7 @@ const View = (() => {
           rect(x-r*.6,y-r*.6,r*1.2,r*1.2,a>.5?'#fffed1':'#ffc13e');break;
         }
         case 'flare':glow(x,y,q.r*a,color);break;
-        case 'text':label(q.text,x,y,18,color);break;
+        case 'text':label(q.text,x,y,size||16,color);break;
         case 'ring':circle(x,y,q.r*(1-a**2),color,a*4);break;
         case 'trail':c.globalAlpha=a*.52;ship('pilot',x,y);break;
         case 'arc':{
@@ -226,13 +233,53 @@ const View = (() => {
     if(b.fire<.38)glow(-46,0,124*(1-b.fire/.38),red);
     c.restore();
   }
+  function aceEffects(g){
+    for(const pulse of g.pulses){
+      const {x,y,r}=pulse;
+      if(!r)continue;
+      c.save();c.globalAlpha=1-pulse.age/.46;
+      circle(x,y,r,'#fff9c4',6);
+      circle(x,y,r*.9,'#ff982c',3);
+      for(let i=0;i<20;i++){
+        const a=i*TAU/20+pulse.age;
+        circle(x,y,r*.96,gold,12,a,a+.19);
+      }
+      if(!reduced)glow(x,y,r*2,'#ff650f',.12);
+      c.restore();
+    }
+  }
+  function ace(e){
+    const {x,y,age}=e;
+    glow(x,y,152,'#ff8d18');
+    for(let i=0;i<4;i++){
+      const angle=i*TAU/4+age*2;
+      circle(x,y,57,gold,3,angle,angle+.92);
+      circle(x,y,62,'#ff9332',2,angle,angle+.35);
+    }
+    label('ACE',x,y-77,18,gold);
+    rect(x-37,y-67,74,6,dark);rect(x-36,y-66,72*e.hp/e.max,4,gold);
+  }
   function drawFoes(g){
+    aceEffects(g);
     for(const e of g.foes){
       if(e.x>W+50)continue;
       const t=e.age;
       const angle=e.type==='mine'?t*.84:Math.sin(t*5)*.11;
-      if(e.type!=='mine')glow(e.x+e.r,e.y,49,e.type==='moth'?'#a6ff42':'#fc4377',.45);
-      ship(e.type,e.x,e.y,angle,e.flash);
+      const color=e.type==='moth'?'#a6ff42':e.type==='dart'?'#ff9238':'#fc4377';
+      const entry=e.wing?clamp(1-t/Rift.entrance,0,1):0;
+      if(e.ace)ace(e);
+      if(e.wing && !reduced){
+        const x=e.x+e.r, y=e.y, length=25+entry*190;
+        const ty=y+entry*e.side*107;
+        const trail=c.createLinearGradient(x,y,x+length,ty);
+        trail.addColorStop(0,entry?'#fff3ff':color);
+        trail.addColorStop(1,color+'00');
+        line(x,y,x+length,ty,trail,entry?6:3);
+      }
+      if(e.type!=='mine')glow(e.x+e.r,e.y,49,color,.45);
+      c.globalAlpha=1-entry*.73;
+      ship(e.type,e.x,e.y,angle,e.flash,e.ace ? 1.21 : e.wing ? .82 : 1);
+      c.globalAlpha=1;
       if(e.fire<.25 && e.x>g.player.x+100)glow(e.x-e.r,e.y,38,'#ffa341');
     }
     drawBoss(g);
@@ -349,15 +396,17 @@ const View = (() => {
     }
     if(!tall)rect(0,665,W,55,'#040920d1');
     label(b?'BOSS':'WAVE '+num(Math.max(1,g.wave))+' / '+g.spec.plan.length,27,tall?701:694,tall?34:19,ice,'left');
-    label('×'+g.multiplier+'  COMBO',tall?27:208,tall?748:694,tall?33:19,g.multiplier>1?gold:'#dddfff','left');
+    const pop=reduced?0:Math.max(0,chainPop)*16;
+    const streak=g.chain>0?g.chain+' CHAIN  ×'+g.multiplier:'×1  COMBO';
+    label(streak,tall?27:187,tall?748:694,(tall?32:18)+pop,g.multiplier>1?gold:'#dddfff','left');
     let x=1255;
     const active=Object.keys(p.buffs);
     if(p.shield)active.unshift('shield');
     for(const k of active){
       const [name,color,,seconds]=powers[k];
-      const w=tall?Math.min(210,1220/active.length):active.length>7?93:122;
+      const w=tall?Math.min(210,1220/active.length):Math.min(122,879/active.length);
       const y=tall?797:688;
-      label(k==='shield'?name+' ×'+p.shield:name,x-w/2,y,tall?Math.min(33,w*.18):w===93?15:18,color);
+      label(k==='shield'?name+' ×'+p.shield:name,x-w/2,y,tall?Math.min(33,w*.18):Math.min(18,w*.16),color);
       rect(x-w+8,y+14+(tall?11:0),w-16,tall?8:4,'#38365d');
       rect(x-w+8,y+14+(tall?11:0),(w-16)*(seconds?p.buffs[k]/seconds:1),tall?8:4,color);
       x-=w;
@@ -380,8 +429,8 @@ const View = (() => {
       }
       c.restore();c.globalAlpha=1;
     }
-    if(g.time<2.1 && g.state==='flight'){
-      c.globalAlpha=clamp((2.1-g.time)*2,0,1);
+    if(g.time<1.3 && g.state==='flight'){
+      c.globalAlpha=clamp((1.3-g.time)*2,0,1);
       label('STAGE '+num(g.stage+1),640,279,18,ice,'center',true);
       label(g.spec.name.toUpperCase(),640,333,55);c.globalAlpha=1;
     }

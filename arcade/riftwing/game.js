@@ -118,7 +118,8 @@
     show('manual','<section class="manual"><div class="kicker">Pilot guide</div><h2>Flight manual</h2>'+
       '<p>'+(touch?'Move with the direction pad and hold Fire to shoot.':'Move with WASD or the arrow keys. Hold Space to shoot. ')+
       ' Double-tap a direction to boost through fire and ram drones. The gold bar shows when you can boost again.</p>'+
-      '<p>Fly into capsules to combine upgrades. Every six kills raises your multiplier, up to ×5. Taking hull damage breaks the chain. Each new stage restores your hull and saves your score. Retry from that score as often as you like.</p>'+
+      '<p>Target the gold-ringed ace inside a squadron. Its explosion knocks out nearby drones and bullets. Drop eight boss escorts for an extra capsule.</p>'+
+      '<p>Fly into capsules to combine upgrades. Every six kills raises your multiplier, up to ×5. Hull damage breaks the chain. Each stage restores your hull and saves your starting score for retries.</p>'+
       '<p class="keyboard"><kbd>P</kbd> Pause &nbsp; <kbd>M</kbd> Sound &nbsp; <kbd>F</kbd> Fullscreen &nbsp; <kbd>Esc</kbd> Back</p>'+
       '<h3>Power-ups</h3><ul>'+items+'</ul>'+button('back','Back','back')+'</section>','back');
   }

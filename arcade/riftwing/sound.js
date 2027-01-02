@@ -64,6 +64,11 @@ const Sound = (() => {
         lastShot=context.currentTime;
         tone(1030,210,.1,.046,'triangle');tone(200,65,.07,.055);break;
       case 'boost':tone(460,4200,.29,.26,'noise');tone(176,990,.28,.07,'triangle');break;
+      case 'arrival':
+        tone(3300,320,.53,.078,'noise');tone(380,82,.47,.052,'triangle');break;
+      case 'detonate':
+        tone(96,23,.72,.26);tone(4100,96,.85,.31,'noise');
+        tone(410,70,.39,.14,'triangle',.1);break;
       case 'explode':
         if(context.currentTime-lastBoom<.053)return;
         lastBoom=context.currentTime;
