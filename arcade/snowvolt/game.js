@@ -59,7 +59,9 @@
     const tool=(a,svg,title)=>'<button class="tool" aria-label="'+title+'" title="'+title+'" data-do="'+a+'">'+icon(svg)+'</button>';
     let back=page==='title'?'<a class="tool back" href="../">'+icon('left')+' Arcade</a>':
       ['race','paused','results'].includes(page)?'<i></i>':'<button class="tool back" data-do="back">'+icon('left')+' Back</button>';
-    head.innerHTML=back+tool('sound',save.muted?'mute':'volume',save.muted?'Turn sound on':'Mute sound')+
+    const restart=page==='courses'&&story&&save.storyWins>0?
+      '<button class="tool back story-reset" data-do="resetStory">'+icon('retry')+' Restart story</button>':'';
+    head.innerHTML=back+restart+tool('sound',save.muted?'mute':'volume',save.muted?'Turn sound on':'Mute sound')+
       (page==='race'?tool('pause','pause','Pause'):document.documentElement.requestFullscreen?tool('expand','expand','Toggle fullscreen'):'');
   }
   function screen(id,html=''){
@@ -80,20 +82,22 @@
   function coursesMenu(){
     audio.music('menu');
     if(story)prepareScene(level);
-    const chosen=courses[level],n=level+1,cleared=level<save.wins;
+    const wins=Snow.progress(save,story);
+    const chosen=courses[level],n=level+1,cleared=level<wins;
     const lineup=Snow.lineup(currentRider(),level);
     const field=lineup.map(id=>'<div title="'+riders[id][0]+'">'+portrait(id)+'<b>'+riders[id][0]+'</b></div>').join('');
     const best=save.best[level],old=save.sprint[level].time?save.sprint[level]:save.classic[level];
-    const reward=story&&!cleared?'Win '+(unlocksRider(n)?riders[n][0]+' &amp; ':'')+boards[n][0]:
+    const goal=level<save.wins?'Finish 1st to continue':'Win '+(unlocksRider(n)?riders[n][0]+' &amp; ':'')+boards[n][0];
+    const reward=story&&!cleared?goal:
       best.time?'Best &nbsp; '+time(best.time)+' &nbsp; • &nbsp; '+int(best.style)+' pts':
       old.time?'Classic best &nbsp; '+time(old.time):story?'Chapter cleared':'Unlock courses in Story Mode';
     const list=courses.map((course,i)=>{
-      const locked=i>save.wins;
+      const locked=i>wins;
       return '<button class="course '+(level===i?'selected':'')+'" data-do="course" data-i="'+i+'" style="--track:'+bg(i)+'" '+(locked?'disabled':'')+'>'+
-        '<small>'+two(i+1)+'</small><span>'+course.name+'</span>'+icon(locked?'lock':i<save.wins?'check':'right')+'</button>';
+        '<small>'+two(i+1)+'</small><span>'+course.name+'</span>'+icon(locked?'lock':i<wins?'check':'right')+'</button>';
     }).join('');
-    const complete=story&&save.wins===courses.length&&n===courses.length;
-    screen('courses','<section class="wrap"><h2>'+modeName()+' <small>'+(story?save.wins+' / '+courses.length+' wins':minLevel()+1+' / '+courses.length+' open')+'</small></h2>'+
+    const complete=story&&wins===courses.length&&n===courses.length;
+    screen('courses','<section class="wrap"><h2>'+modeName()+' <small>'+(story?wins+' / '+courses.length+' wins':lastOpenLevel()+1+' / '+courses.length+' open')+'</small></h2>'+
       '<div class="split"><div class="rows">'+list+'</div><div class="detail"><small class="field-info">'+
       (story?two(n)+' &nbsp; '+LastLift[level][0]:chosen.name)+' <span>'+int(chosen.length)+' m</span></small>'+
       '<div class="field">'+field+'</div>'+
@@ -102,6 +106,13 @@
       label(story?(cleared?'Replay chapter':'Play chapter'):'Race now','race',story?'chapter':'start','primary')+
       '<div class="pair"><button data-do="'+(story?'start':'solo')+'">'+(story?'Skip to race':'Solo run')+'</button>'+
       (complete?'<button data-do="ending">Epilogue</button>':'<button data-do="help">How to play</button>')+'</div></div></div></section>');
+  }
+  function confirmRestart(){
+    const open=Math.min(save.wins+1,courses.length);
+    screen('confirmRestart','<section class="dialog reset-confirm" aria-labelledby="reset-title">'+
+      '<h2 id="reset-title">Restart story?</h2><p>Rin will start again at Chapter 1. All '+open+' courses stay open in Quick Race. You keep your riders, boards and records.</p>'+
+      label('Cancel','left','courses','primary')+label('Restart story','retry','confirmRestart')+'</section>');
+    menu.querySelector('.primary').focus();
   }
   function dialogue(chapter,beat=0){
     scene=chapter;line=beat;
@@ -212,18 +223,25 @@
       case 'back':
         if(page==='courses')title();
         else if(page==='paused')activate('resume');
-        else if(page==='results'||page==='scene')coursesMenu();
+        else if(page==='results'||page==='scene'||page==='confirmRestart')coursesMenu();
         else if(returnPage==='paused') {page='race';pause()}
         else if(returnPage==='courses')coursesMenu();else title();
         break;
       case 'story':case 'quick':
-        story=action==='story';if(story)level=minLevel();coursesMenu();break;
+        story=action==='story';if(story)level=lastOpenLevel();coursesMenu();break;
       case 'courses':coursesMenu();break;
+      case 'resetStory':confirmRestart();break;
+      case 'confirmRestart':
+        if(page==='confirmRestart'&&story){
+          Snow.restartStory(save);store();
+          level=0;dialogue(level);
+        }
+        break;
       case 'chapter':dialogue(level);break;
-      case 'ending':if(save.wins===courses.length)dialogue(courses.length);break;
+      case 'ending':if(story&&save.storyWins===courses.length)dialogue(courses.length);break;
       case 'advance':dialogue(scene,line+1);break;
       case 'prev':if(line)dialogue(scene,line-1);break;
-      case 'course':if(i<=minLevel()){level=i;coursesMenu()}break;
+      case 'course':if(i<=lastOpenLevel()){level=i;coursesMenu()}break;
       case 'next':level++;dialogue(level);break;
       case 'locker':returnPage=page==='title'?'title':'courses';tab=story?'board':'rider';choice=save[tab];locker();break;
       case 'rider':case 'board':tab=action;choice=save[tab];locker();break;
@@ -281,10 +299,10 @@
     }else if(k==='Enter'&&page!=='race'&&!e.target.closest('button,a')){
       e.preventDefault();menu.querySelector('.primary')?.click();
     }else if(page==='courses'&&['ArrowUp','ArrowDown'].includes(k)){
-      e.preventDefault();activate('course',clamp(level+(k==='ArrowUp'?-1:1),0,minLevel()));
+      e.preventDefault();activate('course',clamp(level+(k==='ArrowUp'?-1:1),0,lastOpenLevel()));
     }
   });
-  function minLevel(){return Math.min(courses.length-1,save.wins)}
+  function lastOpenLevel(){return Math.min(courses.length-1,Snow.progress(save,story))}
   document.addEventListener('keyup',e=>inputs.delete(e.code));
   for(const b of document.querySelectorAll('[data-hold]')){
     b.onpointerdown=e=>{

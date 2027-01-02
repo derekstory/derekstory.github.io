@@ -107,6 +107,8 @@ const Snow = (() => {
   function readProgress(data) {
     const num=(n,max)=>Number.isInteger(n)?clamp(n,0,max):0;
     const wins=num(data?.wins,courses.length);
+    // wins keeps permanent unlocks. Older saves used it for the current story too.
+    const storyWins=num(data?.storyWins??wins,wins);
     const records=rows=>courses.map((_,i)=>{
       const b=rows?.[i];
       return {time:Number.isFinite(b?.time)&&b.time>0?b.time:0,style:num(b?.style,1e9)};
@@ -117,16 +119,25 @@ const Snow = (() => {
     const classic=records(data?.layout>=2?data.classic:data?.best);
     // A five-win legacy champion already owns the four former bonus riders.
     const legacyChamp=wins>=5&&(data?.legacyChamp===true||(data?.layout===3&&!data?.storyVersion&&wins===5));
-    return {layout:3,storyVersion:1,wins,legacyChamp,best,sprint,classic,
+    return {layout:3,storyVersion:1,wins,storyWins,legacyChamp,best,sprint,classic,
       rider:num(data?.rider,riderLimit({wins,legacyChamp})),board:num(data?.board,wins),muted:!!data?.muted};
   }
+  function restartStory(save){
+    save.storyWins=0;
+  }
+  function progress(save,story){
+    return story?(save.storyWins??save.wins):save.wins;
+  }
   function complete(save,race) {
-    if(!race.finished || race.recorded || race.course.id>save.wins)return false;
+    if(!race.finished || race.recorded || race.course.id>progress(save,race.story))return false;
     race.recorded=true;
     const i=race.course.id, b=save.best[i];
     if(!b.time || race.time<b.time)b.time=race.time;
     b.style=Math.max(b.style,race.score);
-    if(race.won && race.story && i===save.wins){save.wins++;return true}
+    if(race.won && race.story && i===progress(save,true)){
+      save.storyWins=i+1;
+      if(i===save.wins){save.wins++;return true}
+    }
     return false;
   }
   function lineup(player,index){
@@ -141,7 +152,7 @@ const Snow = (() => {
   }
   function create(save,index,mode='story') {
     const story=mode==='story',solo=mode==='solo',rider=story?0:save.rider;
-    if(!courses[index] || index>save.wins)throw Error('Course locked');
+    if(!courses[index] || index>progress(save,story))throw Error('Course locked');
     const grid=[[-.68,0],[.68,0],[-.87,6.6],[-.303,6.6],[.303,6.6],[.87,6.6],[-.64,16],[.02,16],[.64,16]];
     const rivals=solo?[]:lineup(rider,index).map((rider,slot)=>({
       rider,slot,x:grid[slot][0],dist:grid[slot][1],speed:19+(slot*7%9)*.85,
@@ -432,6 +443,6 @@ const Snow = (() => {
       crash:0,vx:Math.sin(slide*Math.PI),squash:0,x:s.x*(1-cut),
       rivals:s.rivals.map(r=>r.finishTime?r:glide(r))};
   }
-  return {width,reach,cruise,airtime,lineup,order,courses,riders,boards,tricks,cycles,edge,rescueTime,color,riderLimit,create,step,readProgress,complete,coast,finishDuration,clamp};
+  return {width,reach,cruise,airtime,lineup,order,courses,riders,boards,tricks,cycles,edge,rescueTime,color,riderLimit,create,step,readProgress,restartStory,progress,complete,coast,finishDuration,clamp};
 })();
 if(typeof module!=='undefined')module.exports=Snow;
