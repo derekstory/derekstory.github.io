@@ -4,24 +4,20 @@
   const {num,format}=View;
   const menu=$('#menu'),field=$('#field'),scene=$('#scene'),notice=$('#notice');
   const coarse=matchMedia('(any-pointer:coarse)');
-  const storageKey='riftwing.flight.v1';
-  let saved={best:0,stage:0,score:0,muted:false,hero:null};
-  function save(){
-    try{localStorage.setItem(storageKey,JSON.stringify(saved));}
+  const storageKey='riftwing.flight.v1',rankKey='riftwing.ranked.v1';
+  function read(key){
+    try{return JSON.parse(localStorage.getItem(key));}
     catch{notice.hidden=false;}
   }
-  try{
-    const data=JSON.parse(localStorage.getItem(storageKey));
-    const valid=n=>Number.isSafeInteger(n)&&n>=0;
-    if(data && valid(data.best)){
-      saved.best=data.best;saved.muted=!!data.muted;
-      saved.bindings=data.bindings;
-      if(Rift.heroes.some(j=>j.name===data.hero))saved.hero=data.hero;
-      if(valid(data.stage) && data.stage<sectors.length && valid(data.score) && data.score<=data.best){
-        saved.stage=data.stage;saved.score=data.score;
-      }
-    }
-  }catch{notice.hidden=false;}
+  function save(key=storageKey,data=saved){
+    try{localStorage.setItem(key,JSON.stringify(data));}
+    catch{notice.hidden=false;}
+  }
+  const saved=Runs.restore(read(storageKey),Rift.heroes,sectors.length);
+  const table=Runs.board(read(rankKey),Rift.heroes,sectors.length);
+  const rankedBest=()=>table.entries[0]?.score||0;
+  let ranked=false,fresh=false,filter='';
+  const modeName=()=>ranked?'Ranked':'Checkpoints';
   let page, game, stage=0, score=0, manualOrigin, action, last=0, pending=0;
   let hero=Rift.heroes[0];
   const bindings=Devices.bindings(saved.bindings);
@@ -50,7 +46,7 @@
     menu.innerHTML=html;menu.hidden=name==='play';
     field.hidden=!['play','paused','lost'].includes(page) && !(page==='manual' && manualOrigin==='paused');
     $('#touch').hidden=name!=='play';
-    $('#best b').textContent=format(saved.best);
+    $('#best b').textContent=format(Math.max(saved.best,rankedBest()));
     $('#pauseBtn').disabled=name!=='play';
     menu.scrollTop=0;
     document.activeElement?.blur();
@@ -61,7 +57,7 @@
       (symbol?icon(symbol):'')+'<span>'+text+'</span></button>';
   }
   function home(){
-    game=null;Sound.sleep(false);Sound.music(null);
+    game=null;ranked=false;fresh=false;Sound.sleep(false);Sound.music(null);
     scene.style.backgroundImage='url(art/cover.webp?v=3)';
     const resume=saved.stage>0;
     const guide='<div class="guide"><span><kbd>'+['left','up','down','right'].map(key).join(' ')+'</kbd> Fly & aim</span>'+
@@ -69,14 +65,47 @@
       '<span><kbd>'+key('cycle')+'</kbd> Switch</span><span><i>»</i> Double-tap to boost</span></div>';
     show('home','<section class="title"><h1><img src="art/logo.svg" alt="Riftwing">'+
       '<span><i></i>The Lost Fleet<i></i></span></h1><div class="actions">'+
-      (resume?button('continue','Continue · '+num(saved.stage+1)):'')+
+      (resume?button('continue',saved.cleared?'Replay stages':'Continue · '+num(saved.stage+1)):'')+
       button('start',resume?'New flight':'Start game','play',!resume)+
+      button('scores','Leaderboard','trophy',false)+
       button('controls','Controls','controlsIcon',false)+button('manual','Field manual','book',false)+'</div></section>'+guide+
       '<div class="touchHint">Hold fire &nbsp; / &nbsp; Double-tap a direction to boost</div>',
       resume?'continue':'start');
   }
-  function newFlight(){
-    stage=0;score=0;roster();
+  function modes(){
+    scene.style.backgroundImage='url(art/orbit.webp?v=3)';
+    show('modes','<section class="paths"><div class="kicker">Riftwing</div><h2>Choose your mode</h2>'+
+      '<div class="routes"><button data-act="checkpoint"><span>'+icon('flag')+'Unranked</span>'+
+      '<strong>With checkpoints</strong><small>Save after each stage. Retry as often as you like or replay any unlocked stage.</small></button>'+
+      '<button data-act="ranked"><span>'+icon('trophy')+'Ranked</span>'+
+      '<strong>Without checkpoints</strong><small>One run from Stage 01. Win or lose, compete for the top 100 in this browser.</small></button></div>'+
+      (saved.stage?'<p>Ranked runs leave your Stage '+num(saved.stage+1)+' checkpoint intact.</p>':'')+
+      button('home','Back','back',false)+'</section>','checkpoint');
+  }
+  function newFlight(isRanked){
+    ranked=isRanked;fresh=!ranked;stage=0;score=0;game=null;
+    roster();
+  }
+  function resumeStage(index){
+    if(!Number.isInteger(index) || index<0 || index>saved.stage)return;
+    ranked=false;fresh=false;stage=index;score=saved.stops[index];
+    if(!saved.hero){roster();return;}
+    hero=Rift.heroes.find(h=>h.name===saved.hero);
+    story();
+  }
+  function stages(){
+    if(ranked || fresh)return;
+    Sound.sleep(false);Sound.music('signal');
+    scene.style.backgroundImage='url(art/orbit.webp?v=3)';
+    const cards=sectors.map((s,i)=>{
+      const open=i<=saved.stage;
+      return '<button data-stage="'+i+'" style="--land:url(art/'+s.art+'.webp?v=3)"'+
+        (open?'':' disabled')+'><span>'+num(i+1)+'</span><strong>'+s.name+'</strong><small>'+
+        (open?format(saved.stops[i])+' pts':'Locked')+'</small></button>';
+    }).join('');
+    show('stages','<section class="stages"><div class="kicker">Checkpoints · Unranked</div>'+
+      '<h2>Choose a stage</h2><div class="stageGrid">'+cards+'</div>'+
+      button('home','Title screen','back',false)+'</section>','continueStage');
   }
   function roster(){
     scene.style.backgroundImage='url(art/orbit.webp?v=3)';
@@ -86,9 +115,9 @@
       '<span class="model" style="background-position:'+i%2*100+'% '+Math.floor(i/2)*100+'%"></span>'+
       '<strong>'+j.name+'</strong><span class="power">'+Rift.specials[i].name+'</span>'+
       '<span class="perk">'+j.perk+'</span></button>').join('');
-    show('roster','<section class="roster"><div class="kicker">Riftwing / Heroes</div>'+
+    show('roster','<section class="roster"><div class="kicker">Riftwing / '+modeName()+'</div>'+
       '<h2>Choose your hero</h2><div class="heroes" role="group" aria-label="Heroes">'+choices+'</div>'+
-      '<div class="next">'+button('home','Back','back',false)+button('select','Fly')+'</div></section>','select');
+      '<div class="next">'+button(ranked||fresh?'start':'home','Back','back',false)+button('select','Fly')+'</div></section>','select');
     choose(Rift.heroes.findIndex(j=>j.name===saved.hero));
   }
   function choose(index){
@@ -101,16 +130,16 @@
   function story(){
     const end=stage===sectors.length;
     const spec=end?homecoming:sectors[stage];
-    const art=stage===0?'orbit':spec.art;
-    scene.style.backgroundImage='url(art/'+art+'.webp?v=3)';
+    scene.style.backgroundImage='url(art/'+spec.art+'.webp?v=3)';
     if(!end)View.art(spec.art);
     Sound.sleep(false);Sound.music('signal');
     show(end?'ending':'story','<section class="story"><div class="kicker">'+
-      (end?'Mission complete':'Stage '+num(stage+1)+' / 10')+'</div>'+
+      modeName()+' · '+(end?'Mission complete':'Stage '+num(stage+1)+' / 10')+'</div>'+
       '<h2>'+spec.name+'</h2>'+spec.story.map(p=>'<p>'+p.replaceAll('{hero}',hero.name)+'</p>').join('')+
-      '<div class="next">'+(end?button('home','Title screen','back'):button('launch','Launch'))+
+      '<div class="next">'+(end?(ranked?button('result','Results','trophy'):button('home','Title screen','back')):button('launch','Launch'))+
       (end||stage?'<b>Score &nbsp;'+format(score)+'</b>':'<small class="keyboard">Enter to launch</small>')+
-      '</div></section>',end?'home':'launch');
+      '</div>'+(!ranked && !fresh && saved.stage?'<button class="stageLink" data-act="stages">'+icon('flag')+'Choose stage</button>':'')+
+      '</section>',end?(ranked?'result':'home'):'launch');
   }
   async function launch(){
     const trigger=menu.querySelector('[data-act=launch]');
@@ -125,9 +154,12 @@
       return;
     }
     if(!trigger.isConnected)return;
-    // Commit the selection only on launch, so backing out preserves a checkpoint.
-    saved.stage=stage;saved.score=score;saved.hero=hero.name;save();
-    game=Rift.create(stage,sectors[stage],score,saved.best,hero.name);
+    game=Rift.create(stage,sectors[stage],score,ranked?Math.max(score,rankedBest()):saved.best,hero.name);
+    game.ranked=ranked;
+    // Backing out of the selection or story keeps the existing save.
+    if(!ranked){
+      Runs.launch(saved,game,fresh);fresh=false;save();
+    }
     View.reset(game);
     View.art(stage===sectors.length-1?'home':sectors[stage+1].art);
     Sound.sleep(false);Sound.music(stage%2?'pursuit':'ignition');
@@ -141,9 +173,54 @@
   function pause(){
     if(page!=='play' || game.state!=='flight')return;
     Sound.sleep(true);
-    prompt('Paused',hero.name+' &nbsp; / &nbsp; Stage '+num(stage+1)+' &nbsp; / &nbsp; '+game.spec.name,
-      button('resume','Resume')+button('controls','Controls','controlsIcon',false)+button('manual','Field manual','book',false)+
+    prompt('Paused',modeName()+' · '+hero.name+' · Stage '+num(stage+1)+' · '+game.spec.name+
+      (ranked?'<br>Leaving or restarting discards this run.':''),
+      button('resume','Resume')+(ranked?button('restart','Restart run','play',false):button('launch','Retry stage','play',false))+
+      button('controls','Controls','controlsIcon',false)+button('manual','Field manual','book',false)+
       button('home','Title screen','back',false),'resume','paused');
+  }
+  function result(){
+    const entry=game.entry,rank=table.entries.indexOf(entry)+1;
+    const status=rank?(notice.hidden?'Local rank #':'Session rank #')+rank:'Outside the top 100';
+    Sound.music(null);
+    scene.style.backgroundImage='url(art/'+game.spec.art+'.webp?v=3)';
+    show('result','<section class="results"><div class="kicker">Ranked · '+entry.hero+' · Stage '+num(entry.stage+1)+'</div>'+
+      '<h2>'+(entry.cleared?'Fleet rescued':'Hero down')+'</h2>'+
+      '<div class="total">'+format(entry.score)+'</div><p>'+status+'</p>'+
+      '<label>Player name <input id="nickname" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Player 1"></label>'+
+      '<div class="actions">'+button('scores','Leaderboard','trophy')+button('restart','Play again','play',false)+
+      button('home','Title screen','back',false)+'</div></section>','scores');
+    const nickname=$('#nickname');
+    nickname.value=entry.name;
+    nickname.onfocus=()=>nickname.select();
+    nickname.oninput=()=>{
+      table.name=entry.name=Runs.playerName(nickname.value);
+      save(rankKey,table);
+    };
+    nickname.onblur=()=>{nickname.value=entry.name;};
+  }
+  function leaderboard(){
+    const entry=game?.entry;
+    const list=table.entries.filter(e=>!filter||e.hero===filter);
+    const tabs=['',...Rift.heroes.map(h=>h.name)].map(name=>
+      '<button data-filter="'+name+'" aria-pressed="'+(filter===name)+'">'+(name||'All')+'</button>').join('');
+    const rows=list.map((e,i)=>{
+      const j=Rift.heroes.findIndex(h=>h.name===e.hero);
+      return '<tr'+(entry===e?' class="latest"':'')+'><td>'+num(i+1)+'</td><td class="playerName"></td>'+
+        '<td style="color:'+Rift.heroes[j].color+'"><i style="background-position:'+j%2*100+'% '+Math.floor(j/2)*100+'%"></i>'+e.hero+'</td>'+
+        '<td>'+(e.cleared?'Clear':num(e.stage+1))+'</td><td>'+format(e.score)+'</td></tr>';
+    }).join('');
+    scene.style.backgroundImage='url(art/halo.webp?v=3)';
+    show('scores','<section class="board"><div class="kicker">'+(notice.hidden?'Local':'Session')+' top 100</div>'+
+      '<h2>Leaderboard</h2><div class="filters">'+tabs+'</div>'+
+      '<div class="standings" tabindex="0">'+(rows?'<table><thead><tr><th>#</th><th>Player</th><th>Hero</th><th>Stage</th><th>Score</th></tr></thead><tbody>'+rows+'</tbody></table>':
+        '<div class="empty">'+icon('trophy')+'<strong>No ranked runs yet</strong><span>Play without checkpoints'+(filter?' as '+filter:'')+' to set a score.</span></div>')+'</div>'+
+      '<p>Only runs without checkpoints count. '+(notice.hidden?'Scores stay in this browser.':'Scores last for this session.')+'</p>'+
+      '<div class="next">'+button(entry?'result':'home',entry?'Results':'Back','back',false)+
+      button('ranked','Ranked run','trophy')+'</div></section>',entry?'result':'home');
+    // Player names are local user input. Render them only as text.
+    menu.querySelectorAll('.playerName').forEach((td,i)=>td.textContent=list[i].name);
+    menu.querySelector('.latest')?.scrollIntoView({block:'nearest'});
   }
   function manual(){
     manualOrigin=page;
@@ -155,7 +232,8 @@
       '<p>'+(touch?'Drag on the direction pad to steer and hold Fire to shoot.':'Use the movement keys or left stick to steer. Hold '+key('fire')+' to shoot.')+
       ' Your hero fires where you fly. Release to hold your aim. Double-tap a direction to boost through fire and ram aliens. The gold bar shows when you can boost again.</p>'+
       '<p>Watch the edge arrows for incoming aliens. Defeat a gold-ringed ace to clear nearby enemies and bullets. Shoot the two linked helpers to interrupt a boss attack and collect their capsules.</p>'+
-      '<p>Fly into capsules to combine upgrades. Every six kills raise your multiplier, up to ×5. Losing health breaks the chain. Each stage restores your health and saves your starting score for retries.</p>'+
+      '<p>Fly into capsules to combine upgrades. Every six kills raise your multiplier, up to ×5. Losing health breaks the chain. Each stage restores your health.</p>'+
+      '<p>With checkpoints, retry from the stage’s opening score or revisit unlocked stages. Without checkpoints, start at Stage 01. Victory or defeat records your score on the local leaderboard. Leaving a live ranked run ends it without a score.</p>'+
       '<p class="keyboard"><kbd>'+key('pause')+'</kbd> Pause &nbsp; <kbd>'+key('mute')+'</kbd> Sound &nbsp; <kbd>'+key('full')+'</kbd> Fullscreen &nbsp; <kbd>Esc</kbd> Back</p>'+
       '<h3>Special attacks</h3><p>'+(touch?'Tap the attack name to switch and Special to fire.':
         'Press '+key('cycle')+' to switch and '+key('special')+' to fire.')+' Your hero’s signature power recharges in 9 seconds. The other three take 12 seconds. Switching keeps the current cooldown.</p>'+
@@ -165,15 +243,19 @@
   function act(id){
     Sound.unlock();Sound.play('click');
     switch(id){
-      case 'continue':
-        stage=saved.stage;score=saved.score;
-        if(!saved.hero){roster();break;}
-        hero=Rift.heroes.find(j=>j.name===saved.hero);story();break;
-      case 'start':
-        if(saved.stage)prompt('New flight?','Launching Stage 01 replaces the Stage '+num(saved.stage+1)+
-          ' checkpoint. Your best score stays on file.',button('new','New flight')+button('home','Cancel','back',false),'new');
-        else newFlight();break;
-      case 'new':newFlight();break;
+      case 'continue':if(saved.cleared)stages();else resumeStage(saved.stage);break;
+      case 'continueStage':resumeStage(saved.stage);break;
+      case 'stages':stages();break;
+      case 'start':modes();break;
+      case 'checkpoint':
+        if(saved.stage)prompt('New flight?','Launching Stage 01 replaces your unlocked stages through Stage '+num(saved.stage+1)+
+          '.<br>Your records stay on file.',button('new','New flight')+button('start','Cancel','back',false),'new');
+        else newFlight(false);break;
+      case 'new':newFlight(false);break;
+      case 'ranked':newFlight(true);break;
+      case 'restart':stage=0;score=0;game=null;story();break;
+      case 'result':result();break;
+      case 'scores':filter='';leaderboard();break;
       case 'select':story();break;
       case 'home':home();break;
       case 'launch':launch();break;
@@ -203,6 +285,13 @@
   });
   $('#pauseBtn').onclick=pause;
   menu.addEventListener('click',e=>{
+    const stop=e.target.closest('[data-stage]');
+    if(stop){Sound.unlock();Sound.play('click');resumeStage(Number(stop.dataset.stage));return;}
+    const tab=e.target.closest('[data-filter]');
+    if(tab){
+      filter=tab.dataset.filter;Sound.play('click');leaderboard();
+      menu.querySelector('[aria-pressed=true]').focus({preventScroll:true});return;
+    }
     const binding=e.target.closest('[data-slot]');
     if(binding){listen(binding);return;}
     if(e.target.closest('#defaults')){
@@ -284,8 +373,18 @@
       const count=Rift.heroes.length;
       choose((Rift.heroes.indexOf(hero)+delta+count)%count);
       menu.querySelector('[aria-pressed=true]').focus();
+    }else if(page==='modes' && !menu.contains(document.activeElement)){
+      menu.querySelector(dir==='right'||dir==='down'?'[data-act=ranked]':'[data-act=checkpoint]').focus();
+    }else if(page==='stages' && document.activeElement.hasAttribute('data-stage') && (dir==='up'||dir==='down')){
+      const columns=matchMedia('(orientation:portrait)').matches?2:5;
+      const index=Number(document.activeElement.dataset.stage)+(dir==='down'?columns:-columns);
+      const next=menu.querySelector('[data-stage="'+index+'"]:enabled');
+      (next||menu.querySelector('[data-act=home]')).focus();
+    }else if(page==='scores' && (dir==='up'||dir==='down') && menu.querySelector('.standings table')){
+      const list=menu.querySelector('.standings');
+      list.scrollTop+=(dir==='down'?1:-1)*list.clientHeight*.72;
     }else{
-      const options=[...menu.querySelectorAll('button')];
+      const options=[...menu.querySelectorAll('button:not(:disabled)')];
       if(!options.length)return;
       const i=options.indexOf(document.activeElement);
       const delta=dir==='left'||dir==='up'?-1:1;
@@ -296,10 +395,17 @@
   function back(){
     if(page==='paused')act('resume');
     else if(page==='manual'||page==='controls')act('back');
+    else if(page==='scores' && game?.entry)result();
+    else if(page==='ending' && ranked)result();
+    else if(page==='confirm'||(page==='roster' && (ranked||fresh)))modes();
     else if(page!=='home' && page!=='play')home();
   }
   addEventListener('keydown',e=>{
     const code=e.code;
+    if(e.target.id==='nickname'){
+      if(code==='Enter'||code==='Escape'){e.preventDefault();e.target.blur();}
+      return;
+    }
     if(capture){
       e.preventDefault();
       if(!e.repeat){
@@ -321,13 +427,14 @@
     }
     if(e.repeat)return;
     const dir={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[code];
-    if(page==='roster' && (dir||directions.includes(id))){
+    if((page==='roster' && (dir||directions.includes(id))) ||
+       (dir && ['modes','result','stages','home','paused','lost','confirm','scores','story','ending'].includes(page))){
       e.preventDefault();moveSelection(dir||id);return;
     }
     if(code==='Escape'||(page==='paused' && id==='pause')){
       e.preventDefault();back();
     }else if((code==='Enter'||code==='Space') && action &&
-       (!e.target.closest('button,a')||e.target.closest('[aria-pressed=true]'))){
+       (!e.target.closest('button,a')||e.target.closest('[data-hero][aria-pressed=true]'))){
       e.preventDefault();act(action);
     }else if(id==='mute')$('#sound').click();
     else if(id==='full')$('#full').click();
@@ -419,20 +526,23 @@
     input.afterStep();
     View.update(game);
     for(const e of game.events){
-      View.handle(e);Sound.play(e.type);
+      View.handle(e,game);Sound.play(e.type);
       if(e.type==='alarm')Sound.music('colossus');
     }
     game.events.length=0;
-    if(game.score>saved.best){saved.best=game.score;save();}
+    if(!ranked && game.score>saved.best){saved.best=game.score;save();}
+    if(ranked && !game.entry && Runs.record(table,game,sectors.length))save(rankKey,table);
     if(game.state==='lost' && game.timer>1.85){
+      if(ranked){result();return;}
       Sound.music(null);
-      prompt('Hero down','Stage '+num(stage+1)+' &nbsp; / &nbsp; Score '+format(game.score)+
+      prompt('Hero down','Unranked · Stage '+num(stage+1)+' · Score '+format(game.score)+
         '<br>Retry with '+format(score)+' points and full health.',
-        button('launch','Retry stage')+button('home','Title screen','back',false),'launch','lost');
+        button('launch','Retry stage')+(saved.stage?button('stages','Choose stage','flag',false):'')+
+        button('home','Title screen','back',false),'launch','lost');
     }else if(game.state==='clear' && game.timer>=Rift.exit.end){
+      if(!ranked){Runs.checkpoint(saved,game,sectors.length);save();}
       stage++;score=game.score;
-      saved.stage=stage===sectors.length?0:stage;saved.score=saved.stage?score:0;
-      save();story();
+      story();
     }
   }
   function frame(t){
@@ -448,7 +558,7 @@
         if($('#cycle').textContent!==cycle)$('#cycle').textContent=cycle;
         if($('#special').textContent!==status)$('#special').textContent=status;
       }
-      const stats='Score '+game.score+' • Best '+game.best+' • Health '+game.player.hp+' • Stage '+(stage+1);
+      const stats='Score '+game.score+' • Best '+game.best+' • Health '+game.player.hp+' • Stage '+(stage+1)+' • '+modeName();
       if($('#readout').textContent!==stats)$('#readout').textContent=stats;
     }else if(!still && (page==='home'||page==='roster'||page==='story'||page==='ending'))skyFrame(t);
     last=t;

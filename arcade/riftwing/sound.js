@@ -83,6 +83,11 @@ const Sound = (() => {
       case 'charge':tone(130,950,.94,.08,'triangle');tone(4200,100,.54,.26,'noise',.92);break;
       case 'link':tone(560,92,.47,.12,'triangle');tone(1400,360,.49,.11,'noise');break;
       case 'alarm':case 'phase':
+        if(type==='alarm'){
+          tone(900,6600,.22,.19,'noise');
+          tone(180,34,.84,.24,'sine',.15);
+          tone(3600,140,.44,.23,'noise',.15);
+        }
         for(let i=0;i<3;i++)tone(375,320,.32,.094,'triangle',i*.37);break;
       case 'victory':
         for(let i=0;i<5;i++)tone(3000,75,.86,.42,'noise',i*.16);

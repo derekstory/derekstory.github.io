@@ -375,3 +375,105 @@ body[data-page="controls"] #menu { justify-content: center; background: #02061be
   #touch .trigger [data-hold=fire] { grid-row: 1/3; grid-column: 2 }
   #touch .trigger :is(#cycle,#special) { width: calc(var(--unit)*2.18); height: calc(var(--unit)*.89) }
 }
+
+/* Flight rules, checkpoint atlas and local records */
+body:is([data-page="modes"],[data-page="stages"],[data-page="scores"],[data-page="result"]) #menu {
+  background: linear-gradient(#040520c9,#04082680 35%,#02041bea);
+}
+.paths,.stages,.board,.results { margin: auto; text-align: center; width: min(100%,1050px); text-shadow: 0 2px 6px #03051d }
+:is(.paths,.stages,.board,.results) h2 { font-size: clamp(28px,min(6.4vw,7.7dvh),73px) }
+.routes,.stageGrid { display: grid; gap: clamp(12px,1.6vw,26px); margin-bottom: 3dvh }
+.routes { grid-template-columns: 1fr 1fr }
+.routes button,.stageGrid button {
+  --paint: var(--ice);
+  --cut: 18px;
+  position: relative; isolation: isolate; border: 0; border-radius: 0;
+  clip-path: polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+  background: var(--paint); font-size: clamp(15px,min(1.48vw,2.4dvh),20px);
+  min-height: clamp(232px,39dvh,390px); padding: 1.45em;
+  flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: .45em;
+  text-align: left; text-shadow: 0 2px 6px #040720;
+}
+.routes [data-act=checkpoint] { --land: url(art/arches.webp?v=3) }
+.routes [data-act=ranked] { --paint: var(--gold); --land: url(art/halo.webp?v=3) }
+.routes button::before,.stageGrid button::before {
+  content: ''; position: absolute; inset: 2px 2px 5px; z-index: -1; clip-path: inherit;
+  background: linear-gradient(transparent 5%,#04072145 32%,#040721e8 64%,#040721),var(--land) center/cover,#11173e;
+}
+.routes span {
+  display: inline-flex; align-items: center; gap: .5em; margin-bottom: auto;
+  padding: .45em .9em; color: #071031; background: var(--paint); font-weight: 800; font-size: .87em;
+  text-transform: uppercase; letter-spacing: .09em; text-shadow: none;
+  clip-path: polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);
+}
+.routes strong { text-transform: uppercase; color: var(--paint); font-size: 1.53em; line-height: 1.1 }
+.routes small { font-size: 1em; line-height: 1.35; font-weight: 500 }
+.paths p,.board p { font-size: clamp(13px,2dvh,18px); color: #c6deff }
+.stageLink { margin-top: 1.1em; padding: .55em 1em; color: var(--ice); font-weight: 800 }
+.stages { width: min(100%,1260px) }
+.stageGrid { grid-template-columns: repeat(5,1fr); gap: clamp(8px,1vw,18px) }
+.stageGrid button { --cut: 10px; min-height: 21dvh; gap: .3em; padding: 1em; font-size: clamp(13px,1.38vw,21px); line-height: 1.15 }
+.stageGrid span { margin-bottom: auto; font: .84em Press,monospace; text-shadow: 0 2px 3px #020320,0 0 8px #020320 }
+.stageGrid small { color: var(--gold) }
+.stageGrid button:disabled { cursor: default; filter: grayscale(1) brightness(.6); transform: none }
+:is(.stageGrid,.routes) button:enabled:is(:hover,:focus-visible) { background: white; filter: brightness(1.2); transform: translateY(-3px) }
+.action:focus-visible { filter: brightness(1.3); box-shadow: inset 0 0 0 4px white }
+.results h2 { margin-bottom: .23em }
+.total { font: clamp(26px,min(8.7vw,6.3dvh),64px) Press,monospace; color: var(--gold); text-shadow: 0 4px #ad342d,0 0 30px #ff9e2f77 }
+.results p { color: var(--ice); margin: .5em 0; font-weight: 800 }
+.results label { display: inline-grid; text-align: left; gap: .28em; margin: 0 0 3dvh }
+#nickname {
+  user-select: text; -webkit-user-select: text; font: 700 18px Oxanium,sans-serif; color: white;
+  background: #050926ee; border: 1px solid var(--ice); padding: .7em; width: min(260px,78vw); border-radius: 5px;
+}
+.board { width: min(100%,870px) }
+.filters { display: flex; gap: .38em; font-size: clamp(11px,2.95vw,18px); margin: 0 0 .65em }
+.filters button { flex: 1; padding: .53em 0; font-weight: 800 }
+.filters [aria-pressed=true] { background: var(--ice); color: darkblue }
+.standings { height: min(42dvh,500px); overflow: auto; background: #040924e6; border: 1px solid var(--border); scrollbar-color: #559cca transparent }
+.standings table { border-collapse: collapse; width: 100%; font-size: clamp(11px,2.95vw,19px); text-align: left; white-space: nowrap }
+.standings th { position: sticky; top: 0; background: #1a2953; color: #d9ecff; text-transform: uppercase; font-size: .85em }
+.standings :is(th,td) { padding: .62em 1em }
+.standings tr:nth-child(even) { background: #7191ff11 }
+.standings tr.latest { background: #204473; box-shadow: inset 4px 0 var(--ice) }
+.standings td:first-child { color: var(--ice) }
+.standings :is(td,th):last-child { text-align: right; color: var(--gold); font-weight: 800 }
+.playerName { max-width: 19vw; overflow: hidden; text-overflow: ellipsis }
+.standings i { display: inline-block; vertical-align: middle; width: 2.5em; aspect-ratio: 3/2; margin-right: .55em; background: url(art/heroes.webp?v=3) 0 0 / 200% 200% }
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; height: 100%; padding: 1em }
+.empty svg { font-size: 2em; color: var(--gold) }
+.empty strong { font-size: 1.3em }
+.board .next { justify-content: center; gap: .75em; margin-top: 2dvh }
+.board .action { min-width: 0; width: min(46%,280px); font-size: clamp(11px,3vw,19px); letter-spacing: .05em }
+@media (max-width:800px) {
+  .standings :is(th,td) { padding: .82em .42em }
+  .standings i { display: none }
+  .board .action.primary::after { display: none }
+}
+@media (orientation:portrait) {
+  .title:has([data-act=continue]) { top: 36% }
+  .routes { grid-template-columns: 1fr; gap: 1.6dvh; margin-bottom: 1.55dvh }
+  .routes button { min-height: 26dvh; padding: 1em; font-size: clamp(13px,2dvh,19px) }
+  .routes button::before { background-image: linear-gradient(transparent,#040721e6 51%,#040721),var(--land) }
+  .stageGrid { grid-template-columns: 1fr 1fr }
+  .stageGrid button { min-height: 11dvh; padding: .47em .85em; gap: .25em; font-size: clamp(12px,2dvh,18px) }
+  .stageGrid { margin-bottom: 1.5dvh }
+  .stageGrid span { font-size: .72em }
+}
+@media (max-height:560px) and (orientation:landscape) {
+  .title:has([data-act=continue]) { top: 51% }
+  .title .secondary { height: 8.6dvh }
+  :is(.paths,.board,.stages,.results,.dialog) .kicker { display: none }
+  :is(.paths,.board,.stages,.results,.dialog) h2 { margin: 0 0 .35em; font-size: 7.6dvh }
+  .routes button { min-height: 45dvh; padding: 1em; font-size: clamp(11px,3.45dvh,16px) }
+  .routes strong { font-size: 1.34em }
+  .stageGrid button { min-height: 25dvh; padding: .6em; font-size: clamp(11px,3.25dvh,16px) }
+  .paths p,.board p,.results p,.results label { font-size: 12px; margin: .45em 0 }
+  .filters,.board .action { font-size: clamp(11px,3.5dvh,15px) }
+  .filters button { padding: .28em 0 }
+  .standings { height: 37dvh }
+  .empty { font-size: 12px; gap: .1em }
+  .empty svg { font-size: 1.6em }
+  .results label { display: flex; align-items: center; gap: 1em; justify-content: center; margin-bottom: 1em }
+  #nickname { padding: .3em; font-size: 16px; width: 180px }
+}
