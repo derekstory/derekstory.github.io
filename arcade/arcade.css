@@ -18,7 +18,7 @@ body {
     linear-gradient(#070917, #151734 65%, #3a2b53);
 }
 main {
-  width: min(92%, 1136px);
+  width: min(94%, 1390px);
   padding: clamp(32px, 6svh, 84px) 0 clamp(54px, 10svh, 120px);
   text-align: center;
 }
@@ -41,7 +41,7 @@ h1 img {
 }
 nav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(16px, 2.2vw, 32px);
 }
 .game {
@@ -95,6 +95,20 @@ nav {
   font: 400 min(11cqw, 6.6svh, 47px)/1.1 Baskerville, "Times New Roman", serif;
   text-transform: uppercase;
   letter-spacing: .025em;
+}
+.snowvolt {
+  --shade: #061332;
+  --accent: #ffde00;
+  --glow: #4bbfff1c;
+  --rim: #8eddff99;
+  --button: #1765e3;
+  --edge: #123591;
+  --crop: 82%;
+}
+.snowvolt .title img { width: min(74%, 32svh); height: auto }
+@media (min-width: 741px) and (max-width: 1050px) and (min-height: 541px) {
+  main { width: min(90%, 760px) }
+  nav { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 .cover, .game::before, .game::after {
   position: absolute;
@@ -229,7 +243,9 @@ p svg { width: 17px; color: #c3b6e4 }
   h1 { margin-bottom: 13px }
   h1 span { font-size: 10px }
   h1 img { width: 62svh; margin-top: 3px }
-  nav { grid-template-columns: repeat(3, 1fr); gap: 12px }
+  nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+  .genre { max-width: 94%; letter-spacing: 0 }
+  .snowvolt .title img { width: min(75%, 25svh) }
   .game { height: clamp(215px, 67svh, 345px); padding-bottom: 17px; border-radius: 13px }
   .genre { top: 11px; left: 11px; padding: 5px 7px; font-size: 9px; gap: 6px }
   .genre svg { width: 12px }

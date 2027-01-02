@@ -1,0 +1,255 @@
+(() => {
+  const $=s=>document.querySelector(s),menu=$('#menu'),hud=$('#hud'),head=$('header');
+  const {courses,riders,boards,clamp}=Snow;
+  const draw=Mountain($('#slope')),audio=AudioDeck(),slot='snowvolt-progress-v1';
+  const icons={
+    left:'M15 5l-7 7 7 7',right:'M8 5l7 7-7 7',
+    race:'M3 21V4m0 1c7-5 11 5 18 0v11c-7 5-11-5-18 0M9 4v11m6-9v11M3 10c7-5 11 5 18 0',
+    trophy:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2c0 5 1 7 5 7m11-7h4c0 5-1 7-5 7m-5 3v5m-5 1h10',
+    fast:'M4 5l7 7-7 7m9-14 7 7-7 7',
+    gear:'M5 18a7 7 0 0 1 14 0M12 3a4 4 0 1 1-.01 0M1 21h22M19 3l3 3m-3 0 3-3',
+    help:'M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01',
+    volume:'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q6 7 0 14',
+    mute:'M3 9h4l5-5v16l-5-5H3Zm14 0 5 6m0-6-5 6',
+    expand:'M9 3H3v6m12-6h6v6M9 21H3v-6m12 6h6v-6',
+    pause:'M8 4v16m8-16v16',lock:'M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3',
+    check:'M3 12l6 6L21 5',retry:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+    bolt:'M14 2 4 14h7l-1 8 10-13h-7Z',play:'M6 3l14 9L6 21Z'
+  };
+  const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
+  const portrait=id=>'<div class="face" style="background-position:'+id%3*50+'% '+floor(id/3)*100+'%"></div>';
+  const floor=Math.floor;
+  const label=(name,svg,id,key='')=>'<button class="action '+key+'" data-do="'+id+'">'+icon(svg)+'<span>'+name+'</span>'+icon('fast')+'</button>';
+  const time=sec=>sec?floor(sec/60)+':'+(sec%60).toFixed(2).padStart(5,'0'):'—';
+  const two=n=>String(n).padStart(2,'0');
+  const int=n=>n.toLocaleString('en-US');
+  const bg=i=>'url(art/'+courses[i].art+'.webp)';
+  let info;
+  try{info=JSON.parse(localStorage.getItem(slot))}catch{}
+  const save=Snow.readProgress(info);
+  function store(){
+    try{localStorage.setItem(slot,JSON.stringify(save))}catch{$('#notice').hidden=false}
+  }
+  let page='',level=Math.min(save.wins,courses.length-1),race,returnPage='title',tab='rider',choice;
+  let countdown=0,flash='',tip='',acc=0,prev=0;
+  const inputs=new Map(),taps=[];
+  const touch=matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
+  document.body.classList.toggle('touch',touch);
+  for(const k of ['left','right'])$('[data-hold="'+k+'"]').innerHTML=icon(k);
+  audio.setMuted(save.muted);
+  function chrome(){
+    const tool=(a,svg,title)=>'<button class="tool" aria-label="'+title+'" title="'+title+'" data-do="'+a+'">'+icon(svg)+'</button>';
+    let back=page==='title'?'<a class="tool back" href="../">'+icon('left')+' Arcade</a>':
+      ['race','paused','results'].includes(page)?'<i></i>':'<button class="tool back" data-do="back">'+icon('left')+' Back</button>';
+    head.innerHTML=back+tool('sound',save.muted?'mute':'volume',save.muted?'Turn sound on':'Mute sound')+
+      (page==='race'?tool('pause','pause','Pause'):document.documentElement.requestFullscreen?tool('expand','expand','Toggle fullscreen'):'');
+  }
+  function screen(id,html=''){
+    page=id;document.body.dataset.page=id;
+    hud.hidden=page!=='race';
+    menu.hidden=!html;menu.innerHTML=html;
+    menu.style.setProperty('--scene',bg(level));
+    inputs.clear();taps.length=0;
+    chrome();
+  }
+  function title(){
+    audio.music('');
+    screen('title','<div class="snow"></div><div class="home"><h1><img src="art/logo.webp" alt="Snowvolt"></h1><nav>'+
+      label('Career','trophy','career','primary')+label('Riders & Boards','gear','locker')+label('How to play','help','help')+'</nav></div>');
+  }
+  function career(){
+    const chosen=courses[level],r=level+1,cleared=level<save.wins;
+    const list=courses.map((course,i)=>{
+      const locked=i>save.wins;
+      return '<button class="course '+(level===i?'selected':'')+'" data-do="course" data-i="'+i+'" style="--track:'+bg(i)+'" '+(locked?'disabled':'')+'>'+
+        '<small>'+two(i+1)+'</small><span>'+course.name+'</span>'+icon(locked?'lock':i<save.wins?'check':'right')+'</button>';
+    }).join('');
+    screen('career','<section class="wrap"><h2>Career <small>'+save.wins+' / 5 wins</small></h2>'+
+      '<div class="split"><div class="rows">'+list+'</div><div class="detail"><div class="rival">'+portrait(r)+
+      '<div><small>Race against</small><h3>'+riders[r][0]+'</h3><p>'+chosen.length+' m &nbsp; • &nbsp; '+['Rookie','Sport','Pro','Expert','Legend'][level]+'</p></div></div>'+
+      '<div class="reward">'+icon(cleared?'check':'trophy')+(cleared?'Best time &nbsp; '+time(save.best[level].time)+' &nbsp; • &nbsp; '+int(save.best[level].style)+' pts':'Win '+riders[r][0]+' &amp; the '+boards[r][0]+' board')+'</div>'+
+      '<button class="kit" data-do="locker">'+icon('gear')+' '+riders[save.rider][0]+' &nbsp;/&nbsp; '+boards[save.board][0]+icon('right')+'</button>'+
+      label('Race now','race','start','primary')+'<div class="pair"><button data-do="solo">Solo run</button><button data-do="help">How to play</button></div></div></div></section>');
+  }
+  function board(i){
+    return '<div class="deck pattern'+i+'" style="--paint:'+boards[i][2]+'"><i></i>'+icon('bolt')+'<i></i></div>';
+  }
+  function locker(){
+    const isBoard=tab==='board',list=isBoard?boards:riders,owned=choice<=save.wins,active=save[tab]===choice;
+    const items=list.map(([name],i)=>'<button class="tile '+(i===choice?'selected':'')+'" data-do="choose" data-i="'+i+'">'+
+      (isBoard?board(i):portrait(i))+'<span>'+name+'</span>'+(save[tab]===i?icon('check'):i>save.wins?icon('lock'):'')+'</button>').join('');
+    screen('locker','<section class="wrap"><h2>Riders & boards</h2><div class="split"><div>'+
+      '<div class="pair tabs"><button class="'+(!isBoard?'active':'')+'" data-do="rider">Riders</button><button class="'+(isBoard?'active':'')+'" data-do="board">Boards</button></div>'+
+      '<div class="tiles">'+items+'</div></div>'+
+      '<div class="detail inspect">'+(isBoard?board(choice):portrait(choice))+'<h3>'+list[choice][0]+'</h3><p>'+
+      (isBoard?boards[choice][1]:['Bluebird local','Pink lightning','Fjord freestyler','Rail specialist','Midnight acrobat','Mountain champion'][choice])+'</p>'+
+      (owned?label(active?'Equipped':'Equip '+tab,active?'check':'bolt',active?'back':'equip','primary'):
+      '<div class="reward">'+icon('lock')+'Win '+courses[choice-1].name+'</div>')+'</div></div></section>');
+  }
+  function help(){
+    const hints=[
+      [touch?'◀ &nbsp; ▶':'← &nbsp; →','Steer','You accelerate automatically. Aim for blue ramps and orange speed pads.'],
+      [touch?'Flip':'Space','Jump & flip','Tap to jump. Hold for backflips. Ramps launch you high enough for triples!'],
+      [touch?'Front / Spin':'↑ &nbsp; ↓','Mix tricks','Up flips forward, down spins. Steer as you start a trick for a cork, rodeo or misty.'],
+      ['★','Land to boost','Hold to chain safely. A new tap starts a trick, even if it’s too late to land.'],
+      ['〰','Grind','Ride onto a pink rail. Grind to the end or jump off into a trick. Dodge red barriers.']
+    ];
+    if(touch)hints[2][2]='Flip forward or spin. Steer as you start a trick for a cork, rodeo or misty.';
+    screen('help','<section class="wrap guide"><h2>How to play</h2>'+hints.map(([k,t,p])=>'<div><b>'+k+'</b><p><strong>'+t+'</strong> '+p+'</p></div>').join('')+
+      label(returnPage==='title'?'Career':'Got it','check',returnPage==='title'?'career':'back','primary')+'</section>');
+  }
+  function start(solo=false){
+    race=Snow.create(save,level,solo);
+    countdown=2.55;flash=tip='';acc=0;
+    $('#burst').innerHTML='';$('#flight').innerHTML='';
+    audio.pause(false);audio.music(level>=3?'night':'day');
+    screen('race');draw(race,0);updateHud();audio.effect('count');
+  }
+  function pause(){
+    if(page!=='race')return;
+    audio.pause(true);
+    screen('paused','<section class="dialog"><h2>Paused</h2>'+label('Resume','play','resume','primary')+label('Restart','retry','restart')+
+      label('How to play','help','help')+label('Quit race','left','quit')+'</section>');
+  }
+  function finish(){
+    const win=race.won,solo=race.solo,earned=Snow.complete(save,race),n=level+1;
+    store();audio.music('');audio.effect(win||solo?'win':'crash');
+    const result=solo?'Run complete':win?n===5?'Champion!':'Victory!':'2nd place';
+    const next=win&&n<5;
+    screen('results','<section class="wrap results"><h2>'+result+'</h2><div class="split"><div class="detail">'+
+      '<h4>'+courses[level].name+'</h4><div class="stats">'+
+      [['Time',time(race.time)],['Tricks landed',race.landed],['Grinds',race.grinds],['Wipeouts',race.falls],['Style',int(race.score)]].map(([k,v])=>'<div>'+k+' <b>'+v+'</b></div>').join('')+
+      '</div></div><div class="detail">'+(earned?'<div class="rival">'+portrait(n)+'<div><small>Unlocked</small><h3>'+riders[n][0]+'</h3></div></div>'+
+      '<div class="reward">'+icon('bolt')+boards[n][0]+' board</div>':'<h3>'+ (win?'1st place':solo?'Solo run':riders[n][0]+' wins')+'</h3><p>'+
+      (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat '+riders[n][0]+'!':'Hold '+(touch?'Flip':'Space')+' on blue ramps to chain tricks for speed.')+'</p>')+
+      label(next?'Next race':'Race again',next?'race':'retry',next?'next':'restart','primary')+
+      '<div class="pair"><button data-do="career">Career</button><button data-do="locker">Gear</button></div></div></div></section>');
+  }
+  function activate(action,i){
+    audio.enable();audio.effect('tap');
+    switch(action){
+      case 'sound':save.muted=!save.muted;store();audio.setMuted(save.muted);chrome();break;
+      case 'expand':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});break;
+      case 'back':
+        if(page==='career')title();
+        else if(page==='paused')activate('resume');
+        else if(page==='results')career();
+        else if(returnPage==='paused') {page='race';pause()}
+        else if(returnPage==='career')career();else title();
+        break;
+      case 'career':career();break;
+      case 'course':if(i<=save.wins){level=i;career()}break;
+      case 'next':level++;career();break;
+      case 'locker':returnPage=page==='title'?'title':'career';tab='rider';choice=save.rider;locker();break;
+      case 'rider':case 'board':tab=action;choice=save[tab];locker();break;
+      case 'choose':choice=i;locker();break;
+      case 'equip':if(choice<=save.wins){save[tab]=choice;store();locker()}break;
+      case 'help':returnPage=page;help();break;
+      case 'start':start();break;
+      case 'solo':start(true);break;
+      case 'restart':start(race.solo);break;
+      case 'pause':pause();break;
+      case 'resume':audio.pause(false);screen('race');break;
+      case 'quit':audio.music('');audio.pause(false);career();break;
+    }
+  }
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('[data-do]');
+    if(el&&!el.disabled)activate(el.dataset.do,+el.dataset.i);
+  });
+  const mapping={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'back',ArrowUp:'front',KeyW:'front',ArrowDown:'spin',KeyS:'spin'};
+  function hold(k,value){
+    if(page!=='race')return;
+    inputs.set(k,value);
+    if(value!=='left'&&value!=='right'&&countdown<=0)taps.push(value);
+  }
+  document.addEventListener('keydown',e=>{
+    const k=e.code;
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    if(page==='race'&&mapping[k]){
+      e.preventDefault();if(!e.repeat)hold(k,mapping[k]);return;
+    }
+    if(e.repeat)return;
+    if(k==='KeyM')activate('sound');
+    if(k==='Escape'||k==='KeyP'){
+      if(page!=='title')activate(page==='race'?'pause':'back');
+    }else if(k==='Enter'&&page!=='race'&&!e.target.closest('button,a')){
+      e.preventDefault();menu.querySelector('.primary')?.click();
+    }else if(page==='career'&&['ArrowUp','ArrowDown'].includes(k)){
+      e.preventDefault();activate('course',clamp(level+(k==='ArrowUp'?-1:1),0,minLevel()));
+    }
+  });
+  function minLevel(){return Math.min(courses.length-1,save.wins)}
+  document.addEventListener('keyup',e=>inputs.delete(e.code));
+  for(const b of document.querySelectorAll('[data-hold]')){
+    b.onpointerdown=e=>{
+      e.preventDefault();b.setPointerCapture(e.pointerId);hold(e.pointerId,b.dataset.hold);
+    };
+    b.onlostpointercapture=e=>inputs.delete(e.pointerId);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  window.addEventListener('blur',pause);
+  const rank=$('#rank'),route=$('#route'),clock=$('#clock'),speed=$('#speed'),coach=$('#coach'),flight=$('#flight'),burst=$('#burst'),count=$('#count');
+  const myDot=route.querySelector('i'),oppDot=route.querySelector('em'),fill=route.querySelector('b');
+  function say(event){
+    audio.effect(event.type);
+    if(event.text){
+      burst.className=event.type;
+      burst.innerHTML='<aside>'+portrait(event.type==='crash'?level+1:race.rider)+'</aside><section><strong>'+event.text+'</strong><b>'+event.sub+(event.type==='boost'?' &nbsp; BOOST!':'')+'</b></section>';
+      flash=race.time+1.16;
+    }
+  }
+  function updateHud(){
+    const a=race.air,r=race.rival,lead=race.dist-r.dist,km=Math.round(3.6*race.speed);
+    const pos=race.solo?'Solo':lead>=0?'1st':'2nd';
+    if(rank.dataset.pos!==pos){
+      rank.dataset.pos=pos;
+      rank.innerHTML='<b>'+pos+'</b><small></small>';
+    }
+    rank.lastChild.textContent=race.solo?int(race.score)+' pts':Math.round(Math.abs(lead))+' m '+(lead>=0?'ahead':'back');
+    myDot.style.left=fill.style.width=(100*race.dist/race.course.length)+'%';
+    oppDot.hidden=race.solo;oppDot.style.left=Math.min(100,100*r.dist/race.course.length)+'%';
+    clock.textContent=race.time?time(race.time):'0:00.00';
+    const ticks=Math.ceil(10*race.boost/5);
+    if(speed.dataset.v!==km+'/'+ticks){
+      speed.dataset.v=km+'/'+ticks;
+      speed.innerHTML='<b>'+km+'</b> km/h<div><i style="width:'+ticks*10+'%"></i></div>';
+      speed.classList.toggle('hot',ticks>0);
+    }
+    const message=countdown>0?Math.ceil(countdown):race.time<.62?'GO!':'';
+    if(count.textContent!==String(message))count.textContent=message;
+    if(flash && race.time>flash){burst.innerHTML='';flash=''}
+    let guide='';
+    if(!touch)guide='<b>← →</b> Steer &nbsp; <b>Space</b> Flip &nbsp; <b>↑</b> Front &nbsp; <b>↓</b> Spin';
+    if(race.time<2.75 && level===0)guide='Hold <b>'+(touch?'Flip':'Space')+'</b> on the blue ramp!';
+    if(race.rail)guide='<b>Grind!</b> '+Math.round(race.dist-race.rail.d)+' m &nbsp; • &nbsp; Jump for a rail pop';
+    if(tip!==guide){coach.innerHTML=guide;tip=guide}
+    if(a){
+      const left=a.duration-a.t;
+      const desc=a.trick?Snow.tricks[a.trick.key][0]:(left<.56?'Land it!':a.moves.length?'Link tricks!':touch?'Hold flip!':'Hold space!');
+      flight.innerHTML=(a.moves.length?a.moves.length+'× ':'')+desc+'<div><i style="width:'+100*left/a.duration+'%"></i></div>';
+    }else if(flight.innerHTML)flight.innerHTML='';
+  }
+  function frame(now){
+    const dt=Math.min(.08,(now-prev)/1000);prev=now;
+    if(page==='race'){
+      if(countdown>0){
+        const n=Math.ceil(countdown);countdown-=dt;
+        if(n!==Math.ceil(countdown))audio.effect(countdown<=0?'go':'count');
+      }else{
+        acc+=dt;
+        const keys=[...inputs.values()];
+        const dir=+keys.includes('right')-keys.includes('left');
+        const trick=keys.reverse().find(k=>k!=='left'&&k!=='right')||'';
+        while(acc>=1/120&&!race.finished){Snow.step(race,1/120,dir,taps.shift()||trick);acc-=1/120}
+        for(const event of race.events)say(event);
+        race.events.length=0;
+        audio.update(race);
+      }
+      draw(race,countdown>0?0:dt);updateHud();
+      if(race.finished)finish();
+    }
+    requestAnimationFrame(frame);
+  }
+  title();requestAnimationFrame(frame);
+})();

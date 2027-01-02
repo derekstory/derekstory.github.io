@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#081537">
+  <title>Snowvolt • Snowboard Racing</title>
+  <link rel="icon" href="art/logo.webp">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="slope" aria-label="Downhill snowboard race"></canvas>
+  <div id="hud" hidden>
+    <div id="rank"></div>
+    <div id="route"><i></i><em></em><b></b></div>
+    <div id="clock"></div>
+    <div id="speed"></div>
+    <div id="coach"></div>
+    <div id="flight"></div>
+    <div id="burst"></div>
+    <div id="count"></div>
+    <div id="pad">
+      <div><button data-hold="left" aria-label="Steer left"></button><button data-hold="right" aria-label="Steer right"></button></div>
+      <div><button data-hold="spin">Spin</button><button data-hold="front">Front</button><button data-hold="back">Flip</button></div>
+    </div>
+  </div>
+  <main id="menu"></main>
+  <header></header>
+  <div id="notice" hidden>Storage unavailable. Progress will last for this session.</div>
+  <script src="race.js"></script>
+  <script src="rider.js"></script>
+  <script src="mountain.js"></script>
+  <script src="sound.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

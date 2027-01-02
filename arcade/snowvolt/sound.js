@@ -1,0 +1,61 @@
+function AudioDeck() {
+  let ctx,muted=false,track='',paused=false,unlocked=false;
+  const sounds={};
+  for(const name of ['day','night','rush','rail','carve']){
+    const a=sounds[name]=new Audio('sound/'+name+'.mp3');
+    a.loop=name!=='rush';
+    a.preload='auto';
+  }
+  function enable(){
+    unlocked=true;
+    if(!ctx && window.AudioContext)ctx=new AudioContext();
+    if(ctx?.state==='suspended')ctx.resume().catch(()=>{});
+    mix();
+  }
+  function play(a,vol,speed=1){
+    if(!vol||!unlocked||muted||paused){if(!a.paused)a.pause();return}
+    a.volume=Math.min(1,vol);
+    if(Math.abs(a.playbackRate-speed)>.04)a.playbackRate=speed;
+    if(a.paused)a.play().catch(()=>{});
+  }
+  function mix(){
+    for(const [name,a] of Object.entries(sounds)){
+      if(name===track)play(a,.52);
+      else if(muted||paused||name==='day'||name==='night'||!track)a.pause();
+    }
+  }
+  function chirp(hz,to,duration,volume=.07,type='sine',delay=0){
+    if(!ctx||muted||paused)return;
+    const oscillator=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+delay;
+    oscillator.type=type;
+    oscillator.frequency.setValueAtTime(hz,t);
+    oscillator.frequency.exponentialRampToValueAtTime(to,t+duration);
+    gain.gain.setValueAtTime(.001,t);
+    gain.gain.exponentialRampToValueAtTime(volume,t+.009);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.start(t);oscillator.stop(t+duration+.02);
+  }
+  function effect(name){
+    switch(name){
+      case 'boost':sounds.rush.currentTime=0;play(sounds.rush,.65);chirp(600,1570,.43);break;
+      case 'go':chirp(900,990,.45,.125,'triangle');break;
+      case 'count':chirp(460,460,.26,.16,'triangle');break;
+      case 'jump':chirp(167,811,.31,.085,'triangle');break;
+      case 'land':chirp(166,45,.24,.19);break;
+      case 'spin':chirp(450,1560,.18,.043);break;
+      case 'crash':chirp(173,31,.61,.118,'sawtooth');break;
+      case 'win':chirp(265,1580,.6,.12,'triangle');chirp(1240,1240,.9,.08,'sine',.27);break;
+      case 'rail':sounds.rail.currentTime=0;break;
+      default:chirp(555,860,.108,.081);
+    }
+  }
+  return {enable,effect,
+    setMuted(v){muted=v;mix()},
+    pause(v){paused=v;mix()},
+    music(key){track=key;mix()},
+    update(s){
+      play(sounds.carve,!s.air&&!s.rail?.65+.23*Math.abs(s.vx):0,.92+s.speed/120);
+      play(sounds.rail,s.rail?.61:0);
+    }};
+}
