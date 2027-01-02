@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#040720">
   <title>Riftwing • The Lost Fleet</title>
-  <link rel="icon" href="art/icon.svg">
-  <link rel="preload" as="image" href="art/cover.webp">
-  <link rel="preload" as="image" href="art/fleet.webp">
+  <link rel="icon" href="art/icon.svg?v=3">
+  <link rel="preload" as="image" href="art/cover.webp?v=3">
+  <link rel="preload" as="image" href="art/fleet.webp?v=3">
+  <link rel="preload" as="image" href="art/heroes.webp?v=3">
   <link rel="preload" as="font" href="fonts/oxanium.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body data-page="home">
   <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 2v20l16-10z"/></symbol>
+    <symbol id="controlsIcon" viewBox="0 0 24 24"><path d="M7 5h10q3 0 4 5l1 7q-1 5-6-1H8q-5 6-6 1l1-7q1-5 4-5Z"/><path d="M5 11h6M8 8v6M15 12h2M17 9h2"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M2 4q5-1 10 2 5-3 10-2v15q-5-1-10 2-5-3-10-2ZM12 6v15"/></symbol>
     <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path d="M17 8q3 4 0 8m3-11q5 7 0 14"/></symbol>
     <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path d="m17 9 6 6m-6 0 6-6"/></symbol>
@@ -39,7 +41,11 @@
       <button data-hold="right" aria-label="Right"></button>
       <button data-hold="down" aria-label="Down"></button>
     </div>
-    <button data-hold="fire">Fire</button>
+    <div class="trigger">
+      <button id="cycle" aria-label="Next special"></button>
+      <button id="special">Special</button>
+      <button data-hold="fire">Fire</button>
+    </div>
   </div>
   <main id="menu"></main>
   <header>
@@ -51,10 +57,11 @@
     </div>
   </header>
   <aside id="notice" hidden>Storage unavailable. Progress will last for this session.</aside>
-  <script src="story.js"></script>
-  <script src="flight.js?v=2"></script>
-  <script src="render.js?v=2"></script>
-  <script src="sound.js?v=2"></script>
-  <script src="game.js?v=2"></script>
+  <script src="story.js?v=3"></script>
+  <script src="flight.js?v=3"></script>
+  <script src="controls.js?v=3"></script>
+  <script src="render.js?v=3"></script>
+  <script src="sound.js?v=3"></script>
+  <script src="game.js?v=3"></script>
 </body>
 </html>

@@ -40,7 +40,7 @@ button:active, a:active { transform: translateY(2px); filter: brightness(1.3) }
   .action:hover { filter: brightness(1.15); transform: translateX(5px) }
 }
 #scene, #stars, #menu, header, #touch { position: absolute; inset: 0; width: 100%; height: 100% }
-#scene { background: #03051c url(art/cover.webp) center / cover no-repeat }
+#scene { background: #03051c url(art/cover.webp?v=3) center top / cover no-repeat }
 #scene::after {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(90deg,#03041a69,transparent 55%),linear-gradient(0deg,#01021cba,transparent 20%);
@@ -136,6 +136,65 @@ p { font: 500 clamp(16px,min(1.53vw,2.58dvh),23px)/1.49 Oxanium,sans-serif; colo
 .next { display: flex; align-items: center; gap: 2em; margin-top: 4vh }
 .next small,.next b { text-transform: uppercase; font-size: 15px; letter-spacing: .08em; color: var(--ice) }
 .next .action, .manual .action { min-width: 185px; width: min(20vw,300px) }
+.roster { margin: auto; text-align: center; width: min(100%,1240px) }
+[data-page="roster"] #scene::after { background: linear-gradient(#030521aa,#03072169 38%,#030521ee) }
+.roster h2 { margin: .18em 0 .45em; text-shadow: 0 4px #132653,0 0 24px #3b85e8aa }
+.heroes { display: grid; grid-template-columns: repeat(4,1fr); gap: clamp(10px,1.35vw,26px) }
+.hero {
+  --cut: clamp(10px,1.45vw,23px);
+  position: relative; isolation: isolate;
+  flex-direction: column; gap: .25em; padding: 1.9em 0 1.35em;
+  font-size: clamp(13px,min(1.32vw,2.55dvh),20px);
+  background: #6992cf; border: 0; border-radius: 0;
+  clip-path: polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+}
+.hero::before {
+  content: ''; position: absolute; inset: 2px; clip-path: inherit; z-index: -1;
+  background: radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--paint) 30%,transparent),transparent 63%),
+    linear-gradient(transparent 65%,#070c26),
+    repeating-linear-gradient(0deg,#a4daff0c 0 1px,transparent 1px 21px),
+    repeating-linear-gradient(90deg,#a4daff0c 0 1px,transparent 1px 21px),#0b1535;
+}
+.hero[aria-pressed="true"] { background: var(--gold); transform: translateY(-.4em) }
+.hero[aria-pressed="true"]::before { inset: 3px 3px 6px }
+.hero:focus-visible { background: white }
+.hero .serial { position: absolute; top: 1.15em; left: 1.5em; font: .76em Press,monospace; color: var(--paint) }
+.hero .check {
+  display: none; position: absolute; top: 0; right: 0; color: #141533; background: var(--gold);
+  font: 900 1.2em/1.6 sans-serif; width: 2em; padding-left: .2em;
+  clip-path: polygon(0 0,100% 0,100% 100%,25% 100%,0 70%);
+}
+.hero[aria-pressed="true"] .check { display: block }
+.model {
+  width: min(92%,34dvh); aspect-ratio: 3/2; background: url(art/heroes.webp?v=3) 0 0 / 200% 200% no-repeat;
+  transition: transform .2s ease; filter: drop-shadow(0 7px 4px #030824ba);
+}
+.hero[aria-pressed="true"] .model { transform: scale(1.055) rotate(-6deg) }
+.hero strong { color: var(--paint); font: 800 1.75em/1.3 Oxanium,sans-serif; text-transform: uppercase; letter-spacing: .04em }
+.hero .perk { display: grid; align-items: center; line-height: 1.25; padding: 0 .65em; height: 2.5em; text-wrap: balance }
+.roster .next { justify-content: center; gap: 1em; margin-top: 5dvh }
+.roster .action { width: min(23vw,331px); min-width: 0; height: clamp(46px,7dvh,68px); font-size: clamp(15px,1.4vw,22px) }
+.roster .secondary { width: min(15vw,210px) }
+@media (orientation:portrait) {
+  .heroes { grid-template-columns: 1fr 1fr }
+  .roster { max-width: 64dvh }
+  .roster h2 { font-size: min(8.3vw,5.4dvh); margin-bottom: .7em }
+  .hero { font-size: clamp(12px,min(3.55vw,1.87dvh),18px); padding: 1.9em 0 .85em }
+  .model { width: min(91%,18dvh) }
+  .hero strong { font-size: 1.4em }
+  .roster .next { margin-top: 3dvh; gap: .6em }
+  .roster .action { width: 59%; font-size: min(3.5vw,2.15dvh); letter-spacing: .055em }
+  .roster .secondary { width: 35% }
+}
+@media (max-height:560px) and (orientation:landscape) {
+  .roster .kicker { display: none }
+  .roster h2 { font-size: 7.6dvh; margin: .18em 0 .62em }
+  .hero { font-size: clamp(11px,3.3dvh,15px); padding: 1.8em 0 .65em }
+  .hero strong { font-size: 1.4em }
+  .model { width: min(89%,29dvh) }
+  .roster .next { margin-top: 3.6dvh }
+  .roster .action { font-size: min(1.8vw,3.65dvh); min-width: 0; height: 11dvh }
+}
 [data-page="ending"] .story { width: min(57vw,780px) }
 body:is([data-page="paused"],[data-page="lost"],[data-page="manual"],[data-page="confirm"]) #menu {
   justify-content: center; background: #030520dd; backdrop-filter: blur(8px);
@@ -191,10 +250,10 @@ li b { color: var(--color); font-weight: 800; margin-right: .33em }
 }
 @media (orientation: portrait) {
   [data-page="home"] #scene {
-    background-size: auto 58%; background-position: 93% 2%; background-color: #04041f;
+    background-size: auto 50%; background-position: 93% max(55px,8dvh); background-color: #04041f;
   }
   [data-page="home"] #scene::after {
-    background: linear-gradient(#03041bce,transparent 16%,transparent 31%,#04041f 56%),linear-gradient(90deg,#04041f55,transparent);
+    background: linear-gradient(#04041f 8%,transparent 14%,transparent 31%,#04041f 56%),linear-gradient(90deg,#04041f55,transparent);
   }
   .title { top: 43%; transform: none; left: 50%; translate: -50% 0; width: min(88vw,62dvh) }
   h1 { margin-bottom: 4.3dvh; gap: .45vh }
@@ -266,3 +325,53 @@ li b { color: var(--color); font-weight: 800; margin-right: .33em }
   #arcade { font-size: 10px; padding: 0 6px }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+/* Control assignments and special attacks */
+body[data-page="controls"] #menu { justify-content: center; background: #02061be8; backdrop-filter: blur(9px) }
+.setup { text-align: center; width: min(100%,660px); margin: auto }
+.setup h2 { font-size: clamp(25px,4.6dvh,50px); margin: 0 0 .24em }
+.setup p { font-size: clamp(12px,1.95dvh,17px); margin: .22em 0 }
+.setup #device { color: var(--ice); overflow-wrap: anywhere }
+.setup #bindingTip { color: var(--gold) }
+.mapping {
+  margin-top: 1em; display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 5px 9px;
+  align-items: center; font-size: clamp(12px,min(3.55vw,2.1dvh),17px);
+}
+.mapping b { color: var(--ice); font-size: .88em; letter-spacing: .08em; text-transform: uppercase }
+.mapping span,.mapping b:first-child { text-align: left }
+.mapping button { height: clamp(30px,4.3dvh,42px); background: #162655; padding: 0 .25em; overflow: hidden; font-size: .95em }
+.mapping button:hover,.mapping button:focus { border-color: var(--ice); background: #235396 }
+.mapping .listening,.mapping .listening:focus { background: var(--gold); color: #17112a }
+.setup .next { margin-top: 1.3em; gap: 1em; justify-content: center }
+.setup .next button { min-width: 0; width: 42%; height: clamp(38px,6dvh,55px); font-size: clamp(13px,2dvh,18px) }
+.power { color: white; font-size: .8em; text-transform: uppercase; letter-spacing: .1em; line-height: 1.3 }
+.hero .perk { font-size: .91em; color: #cce2ff }
+.hero:hover { background-color: var(--paint) }
+.hero[aria-pressed=true]:hover { background-color: var(--gold) }
+#touch .trigger { display: grid; justify-items: center; gap: .12em; font-size: var(--unit) }
+#touch .trigger button { margin: 0 }
+#touch .trigger :is(#cycle,#special) {
+  width: calc(var(--unit)*2.4); height: calc(var(--unit)*.76); font-size: calc(var(--unit)*.29);
+  background: #172858e8; border-radius: .48em; font-weight: 800; color: var(--ice);
+}
+#touch .trigger #special { color: var(--gold); border-color: #ffdd71; background: #3b285ee8 }
+#touch .trigger #cycle { text-transform: uppercase; font-size: calc(var(--unit)*.25) }
+@media (orientation:portrait) {
+  #touch .trigger { --unit: min(16vw,7.8dvh); gap: .14em }
+  .hero .model { width: min(91%,16dvh) }
+  .guide { bottom: 2dvh }
+  .actions { gap: 1.25dvh }
+  .title .secondary { height: 5.2dvh; min-height: 32px }
+  .title h1 { margin-bottom: 3dvh }
+  .mapping { gap: 5px }
+  .mapping button { height: 35px }
+  .title:has([data-act=continue]) { top: 40% }
+}
+@media (max-height:560px) and (orientation:landscape) {
+  .title h1 { margin-bottom: 3dvh }
+  .title .actions { gap: 1.8dvh }
+  .hero .model { width: min(87%,26dvh) }
+  .guide { font-size: 10px; gap: 1.1em; bottom: 2.7dvh }
+  #touch .trigger { grid-template-columns: 1fr auto; align-items: center; gap: .1em .2em }
+  #touch .trigger [data-hold=fire] { grid-row: 1/3; grid-column: 2 }
+  #touch .trigger :is(#cycle,#special) { width: calc(var(--unit)*2.18); height: calc(var(--unit)*.89) }
+}

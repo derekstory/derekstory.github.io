@@ -64,6 +64,10 @@ const Sound = (() => {
         lastShot=context.currentTime;
         tone(1030,210,.1,.046,'triangle');tone(200,65,.07,.055);break;
       case 'boost':tone(460,4200,.29,.26,'noise');tone(176,990,.28,.07,'triangle');break;
+      case 'special':tone(75,1500,.53,.18,'triangle');tone(5600,160,.84,.31,'noise');break;
+      case 'fallen':
+        tone(960,58,.54,.16,'triangle');tone(180,40,1.22,.32,'sine',.51);
+        tone(5100,75,1.27,.35,'noise',.51);break;
       case 'arrival':
         tone(3300,320,.53,.078,'noise');tone(380,82,.47,.052,'triangle');break;
       case 'detonate':
@@ -77,11 +81,18 @@ const Sound = (() => {
       case 'block':tone(910,145,.3,.12,'triangle');break;
       case 'damage':tone(298,41,.5,.1,'sawtooth');tone(4800,152,.48,.4,'noise');break;
       case 'charge':tone(130,950,.94,.08,'triangle');tone(4200,100,.54,.26,'noise',.92);break;
+      case 'link':tone(560,92,.47,.12,'triangle');tone(1400,360,.49,.11,'noise');break;
       case 'alarm':case 'phase':
         for(let i=0;i<3;i++)tone(375,320,.32,.094,'triangle',i*.37);break;
       case 'victory':
         for(let i=0;i<5;i++)tone(3000,75,.86,.42,'noise',i*.16);
-        tone(122,24,1.2,.31);break;
+        tone(122,24,1.2,.31);
+        tone(130,1020,1.1,.1,'triangle',.82);break;
+      case 'jump':
+        tone(270,6200,.79,.34,'noise');
+        tone(110,1260,.68,.17,'sine');
+        tone(240,31,.64,.31,'sine',.61);
+        tone(6100,200,.62,.24,'noise',.61);break;
       case 'record':
         for(let i=0;i<5;i++)tone(650+i*135,970+i*225,.31,.084,'sine',i*.083);break;
       case 'click':tone(480,1120,.116,.085,'triangle');break;

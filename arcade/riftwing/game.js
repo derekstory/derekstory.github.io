@@ -5,7 +5,7 @@
   const menu=$('#menu'),field=$('#field'),scene=$('#scene'),notice=$('#notice');
   const coarse=matchMedia('(any-pointer:coarse)');
   const storageKey='riftwing.flight.v1';
-  let saved={best:0,stage:0,score:0,muted:false};
+  let saved={best:0,stage:0,score:0,muted:false,hero:null};
   function save(){
     try{localStorage.setItem(storageKey,JSON.stringify(saved));}
     catch{notice.hidden=false;}
@@ -15,21 +15,37 @@
     const valid=n=>Number.isSafeInteger(n)&&n>=0;
     if(data && valid(data.best)){
       saved.best=data.best;saved.muted=!!data.muted;
+      saved.bindings=data.bindings;
+      if(Rift.heroes.some(j=>j.name===data.hero))saved.hero=data.hero;
       if(valid(data.stage) && data.stage<sectors.length && valid(data.score) && data.score<=data.best){
         saved.stage=data.stage;saved.score=data.score;
       }
     }
   }catch{notice.hidden=false;}
   let page, game, stage=0, score=0, manualOrigin, action, last=0, pending=0;
-  const keys={},held=new Map(),tapped=new Set();
+  let hero=Rift.heroes[0];
+  const bindings=Devices.bindings(saved.bindings);
+  const key=bindings.key;
+  let capture=null, controller='',drag=null,stick=null;
+  const input=Rift.controls(), pad=document.querySelectorAll('[data-hold]');
+  function syncPad(){
+    for(const button of pad){
+      const id=button.dataset.hold;
+      const [x,y]=drag?.vector||[0,0];
+      const dir={left:-x,right:x,up:-y,down:y};
+      const active=drag?.vector && id!=='fire'?dir[id]>.38*Math.hypot(x,y):input.active(id);
+      button.classList.toggle('held',active);
+    }
+  }
   function releaseAll(){
-    held.clear();tapped.clear();
-    for(const k in keys)keys[k]=false;
+    input.clear();
+    drag=stick=null;
     if(game)game.player.taps={};
-    document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'));
+    syncPad();
   }
   function show(name,html='',primary=''){
     releaseAll();
+    capture=null;
     page=name;action=primary;document.body.dataset.page=name;
     menu.innerHTML=html;menu.hidden=name==='play';
     field.hidden=!['play','paused','lost'].includes(page) && !(page==='manual' && manualOrigin==='paused');
@@ -44,33 +60,54 @@
     return '<button class="action '+(primary?'primary':'secondary')+'" data-act="'+id+'">'+
       (symbol?icon(symbol):'')+'<span>'+text+'</span></button>';
   }
-  const guide='<div class="guide"><span><kbd>WASD</kbd> <em>or</em> <kbd>← ↑ ↓ →</kbd> Move</span>'+
-    '<span><kbd>Space</kbd> Fire</span><span><i>»</i> Double-tap to boost</span></div>';
   function home(){
     game=null;Sound.sleep(false);Sound.music(null);
-    scene.style.backgroundImage='url(art/cover.webp)';
+    scene.style.backgroundImage='url(art/cover.webp?v=3)';
     const resume=saved.stage>0;
+    const guide='<div class="guide"><span><kbd>'+['left','up','down','right'].map(key).join(' ')+'</kbd> Fly & aim</span>'+
+      '<span><kbd>'+key('fire')+'</kbd> Fire</span><span><kbd>'+key('special')+'</kbd> Special</span>'+
+      '<span><kbd>'+key('cycle')+'</kbd> Switch</span><span><i>»</i> Double-tap to boost</span></div>';
     show('home','<section class="title"><h1><img src="art/logo.svg" alt="Riftwing">'+
       '<span><i></i>The Lost Fleet<i></i></span></h1><div class="actions">'+
       (resume?button('continue','Continue · '+num(saved.stage+1)):'')+
       button('start',resume?'New flight':'Start game','play',!resume)+
-      button('manual','Flight manual','book',false)+'</div></section>'+guide+
+      button('controls','Controls','controlsIcon',false)+button('manual','Field manual','book',false)+'</div></section>'+guide+
       '<div class="touchHint">Hold fire &nbsp; / &nbsp; Double-tap a direction to boost</div>',
       resume?'continue':'start');
   }
   function newFlight(){
-    stage=0;score=0;story();
+    stage=0;score=0;roster();
+  }
+  function roster(){
+    scene.style.backgroundImage='url(art/orbit.webp?v=3)';
+    const choices=Rift.heroes.map((j,i)=>
+      '<button class="hero" data-hero="'+i+'" style="--paint:'+j.color+'">'+
+      '<span class="serial">'+num(i+1)+'</span><span class="check" aria-hidden="true">✓</span>'+
+      '<span class="model" style="background-position:'+i%2*100+'% '+Math.floor(i/2)*100+'%"></span>'+
+      '<strong>'+j.name+'</strong><span class="power">'+Rift.specials[i].name+'</span>'+
+      '<span class="perk">'+j.perk+'</span></button>').join('');
+    show('roster','<section class="roster"><div class="kicker">Riftwing / Heroes</div>'+
+      '<h2>Choose your hero</h2><div class="heroes" role="group" aria-label="Heroes">'+choices+'</div>'+
+      '<div class="next">'+button('home','Back','back',false)+button('select','Fly')+'</div></section>','select');
+    choose(Rift.heroes.findIndex(j=>j.name===saved.hero));
+  }
+  function choose(index){
+    hero=Rift.heroes[index] || Rift.heroes[0];
+    for(const option of menu.querySelectorAll('[data-hero]')){
+      option.setAttribute('aria-pressed',Rift.heroes[option.dataset.hero]===hero);
+    }
+    menu.querySelector('[data-act=select] span').textContent='Play '+hero.name;
   }
   function story(){
     const end=stage===sectors.length;
     const spec=end?homecoming:sectors[stage];
-    const art=stage===0?'cockpit':spec.art;
-    scene.style.backgroundImage='url(art/'+art+'.webp)';
+    const art=stage===0?'orbit':spec.art;
+    scene.style.backgroundImage='url(art/'+art+'.webp?v=3)';
     if(!end)View.art(spec.art);
     Sound.sleep(false);Sound.music('signal');
     show(end?'ending':'story','<section class="story"><div class="kicker">'+
       (end?'Mission complete':'Stage '+num(stage+1)+' / 10')+'</div>'+
-      '<h2>'+spec.name+'</h2>'+spec.story.map(p=>'<p>'+p+'</p>').join('')+
+      '<h2>'+spec.name+'</h2>'+spec.story.map(p=>'<p>'+p.replaceAll('{hero}',hero.name)+'</p>').join('')+
       '<div class="next">'+(end?button('home','Title screen','back'):button('launch','Launch'))+
       (end||stage?'<b>Score &nbsp;'+format(score)+'</b>':'<small class="keyboard">Enter to launch</small>')+
       '</div></section>',end?'home':'launch');
@@ -88,10 +125,9 @@
       return;
     }
     if(!trigger.isConnected)return;
-    if(stage===0 && saved.stage){
-      saved.stage=0;saved.score=0;save();
-    }
-    game=Rift.create(stage,sectors[stage],score,saved.best);
+    // Commit the selection only on launch, so backing out preserves a checkpoint.
+    saved.stage=stage;saved.score=score;saved.hero=hero.name;save();
+    game=Rift.create(stage,sectors[stage],score,saved.best,hero.name);
     View.reset(game);
     View.art(stage===sectors.length-1?'home':sectors[stage+1].art);
     Sound.sleep(false);Sound.music(stage%2?'pursuit':'ignition');
@@ -105,8 +141,8 @@
   function pause(){
     if(page!=='play' || game.state!=='flight')return;
     Sound.sleep(true);
-    prompt('Paused','Stage '+num(stage+1)+' &nbsp; / &nbsp; '+game.spec.name,
-      button('resume','Resume')+button('manual','Flight manual','book',false)+
+    prompt('Paused',hero.name+' &nbsp; / &nbsp; Stage '+num(stage+1)+' &nbsp; / &nbsp; '+game.spec.name,
+      button('resume','Resume')+button('controls','Controls','controlsIcon',false)+button('manual','Field manual','book',false)+
       button('home','Title screen','back',false),'resume','paused');
   }
   function manual(){
@@ -115,27 +151,35 @@
     const items=Object.entries(Rift.powers).map(([key,[name,color,desc,seconds,glyph]])=>
       '<li style="--color:'+color+'"><i><span>'+glyph+'</span></i><div><b>'+name+
       (seconds?' <small>'+seconds+'s</small>':'')+'</b> '+desc+'</div></li>').join('');
-    show('manual','<section class="manual"><div class="kicker">Pilot guide</div><h2>Flight manual</h2>'+
-      '<p>'+(touch?'Move with the direction pad and hold Fire to shoot.':'Move with WASD or the arrow keys. Hold Space to shoot. ')+
-      ' Double-tap a direction to boost through fire and ram drones. The gold bar shows when you can boost again.</p>'+
-      '<p>Target the gold-ringed ace inside a squadron. Its explosion knocks out nearby drones and bullets. Drop eight boss escorts for an extra capsule.</p>'+
-      '<p>Fly into capsules to combine upgrades. Every six kills raises your multiplier, up to ×5. Hull damage breaks the chain. Each stage restores your hull and saves your starting score for retries.</p>'+
-      '<p class="keyboard"><kbd>P</kbd> Pause &nbsp; <kbd>M</kbd> Sound &nbsp; <kbd>F</kbd> Fullscreen &nbsp; <kbd>Esc</kbd> Back</p>'+
+    show('manual','<section class="manual"><div class="kicker">Field guide</div><h2>Field manual</h2>'+
+      '<p>'+(touch?'Drag on the direction pad to steer and hold Fire to shoot.':'Use the movement keys or left stick to steer. Hold '+key('fire')+' to shoot.')+
+      ' Your hero fires where you fly. Release to hold your aim. Double-tap a direction to boost through fire and ram aliens. The gold bar shows when you can boost again.</p>'+
+      '<p>Watch the edge arrows for incoming aliens. Defeat a gold-ringed ace to clear nearby enemies and bullets. Shoot the two linked helpers to interrupt a boss attack and collect their capsules.</p>'+
+      '<p>Fly into capsules to combine upgrades. Every six kills raise your multiplier, up to ×5. Losing health breaks the chain. Each stage restores your health and saves your starting score for retries.</p>'+
+      '<p class="keyboard"><kbd>'+key('pause')+'</kbd> Pause &nbsp; <kbd>'+key('mute')+'</kbd> Sound &nbsp; <kbd>'+key('full')+'</kbd> Fullscreen &nbsp; <kbd>Esc</kbd> Back</p>'+
+      '<h3>Special attacks</h3><p>'+(touch?'Tap the attack name to switch and Special to fire.':
+        'Press '+key('cycle')+' to switch and '+key('special')+' to fire.')+' Your hero’s signature power recharges in 9 seconds. The other three take 12 seconds. Switching keeps the current cooldown.</p>'+
+      Rift.specials.map(s=>'<p><b style="color:'+s.color+'">'+s.name+'</b> · '+s.desc+'</p>').join('')+
       '<h3>Power-ups</h3><ul>'+items+'</ul>'+button('back','Back','back')+'</section>','back');
   }
   function act(id){
     Sound.unlock();Sound.play('click');
     switch(id){
-      case 'continue':stage=saved.stage;score=saved.score;story();break;
+      case 'continue':
+        stage=saved.stage;score=saved.score;
+        if(!saved.hero){roster();break;}
+        hero=Rift.heroes.find(j=>j.name===saved.hero);story();break;
       case 'start':
         if(saved.stage)prompt('New flight?','Launching Stage 01 replaces the Stage '+num(saved.stage+1)+
           ' checkpoint. Your best score stays on file.',button('new','New flight')+button('home','Cancel','back',false),'new');
         else newFlight();break;
       case 'new':newFlight();break;
+      case 'select':story();break;
       case 'home':home();break;
       case 'launch':launch();break;
       case 'resume':Sound.sleep(false);show('play');break;
       case 'manual':manual();break;
+      case 'controls':controlsMenu();break;
       case 'back':
         if(manualOrigin==='paused'){page='play';pause();}
         else home();break;
@@ -159,49 +203,183 @@
   });
   $('#pauseBtn').onclick=pause;
   menu.addEventListener('click',e=>{
+    const binding=e.target.closest('[data-slot]');
+    if(binding){listen(binding);return;}
+    if(e.target.closest('#defaults')){
+      bindings.reset();storeBindings();return;
+    }
+    const option=e.target.closest('[data-hero]');
+    if(option){
+      Sound.unlock();Sound.play('click');choose(Number(option.dataset.hero));
+      return;
+    }
     const id=e.target.closest('[data-act]')?.dataset.act;
     if(id)act(id);
   });
-  const bindings={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowRight:'right',KeyD:'right',
-    ArrowLeft:'left',KeyA:'left',Space:'fire'};
-  function press(code,key){
-    if(held.has(code))return;
-    if(![...held.values()].includes(key))Rift.press(game,key);
-    held.set(code,key);
-    tapped.add(key);
-    keys[key]=true;
+  function controlsMenu(){
+    manualOrigin=page;
+    const rows=Object.entries(Devices.actions).map(([id,[label]])=>
+      '<span>'+label+'</span>'+bindings.map[id].map((code,i)=>
+        '<button data-bind="'+id+'" data-slot="'+i+'" aria-label="'+label+' '+['key','alternate key','controller'][i]+'">'+
+        Devices.label(code)+'</button>').join('')).join('');
+    show('controls','<section class="setup"><h2>Controls</h2>'+
+      '<p id="device"></p><p id="bindingTip" role="status"></p>'+
+      '<div class="mapping"><b>Action</b><b>Key</b><b>Alt key</b><b>Pad</b>'+rows+'</div>'+
+      '<div class="next">'+button('back','Back','back')+'<button id="defaults">Restore defaults</button></div></section>','back');
+    deviceLabel();listen(null);
+  }
+  function deviceLabel(){
+    if(page==='controls')$('#device').textContent=controller?'Connected · '+controller+' · Left stick to fly':
+      'Connect a controller by Bluetooth or USB, then press a button.';
+  }
+  function listen(el){
+    if(capture){
+      const {bind,slot}=capture.dataset;
+      capture.textContent=Devices.label(bindings.map[bind][slot]);
+      capture.classList.remove('listening');
+    }
+    capture=el===capture?null:el;
+    $('#bindingTip').textContent=capture?'Press a '+(capture.dataset.slot==='2'?'controller button':'key')+' or tap the slot again to cancel.':
+      'Choose a slot to change it. Occupied controls swap places.';
+    if(capture){capture.classList.add('listening');capture.textContent='…';}
+  }
+  function storeBindings(){
+    listen(null);
+    saved.bindings=bindings.map;save();
+    for(const el of menu.querySelectorAll('[data-slot]')){
+      const {bind,slot}=el.dataset;
+      el.textContent=Devices.label(bindings.map[bind][slot]);
+    }
+  }
+  function remap(code){
+    const {bind,slot}=capture.dataset;
+    if(bindings.assign(bind,Number(slot),code))storeBindings();
+    else $('#bindingTip').textContent='Choose an unused key or swap with a primary key.';
+  }
+  const directions=['left','right','up','down'];
+  function press(code,id){
+    if(page!=='play')return;
+    switch(id){
+      case 'special':if(!Rift.special(game))Sound.play('click');return;
+      case 'cycle':Rift.cycle(game);Sound.play('click');return;
+      case 'boost':Rift.boost(game);return;
+      case 'pause':pause();return;
+      case 'mute':$('#sound').click();return;
+      case 'full':$('#full').click();return;
+    }
+    if(!id)return;
+    if(id!=='fire'){drag=null;stick=null;}
+    if(input.down(code,id))Rift.press(game,id);
+    syncPad();
   }
   function release(code){
-    const key=held.get(code);held.delete(code);
-    if(key && !tapped.has(key) && ![...held.values()].includes(key))keys[key]=false;
+    if(drag?.id===code)drag=null;
+    input.release(code);
+    syncPad();
+  }
+  function moveSelection(dir){
+    if(page==='roster'){
+      const row=matchMedia('(orientation:portrait)').matches?2:1;
+      const delta={left:-1,right:1,up:-row,down:row}[dir];
+      const count=Rift.heroes.length;
+      choose((Rift.heroes.indexOf(hero)+delta+count)%count);
+      menu.querySelector('[aria-pressed=true]').focus();
+    }else{
+      const options=[...menu.querySelectorAll('button')];
+      if(!options.length)return;
+      const i=options.indexOf(document.activeElement);
+      const delta=dir==='left'||dir==='up'?-1:1;
+      options[i<0?0:(i+delta+options.length)%options.length].focus();
+    }
+    Sound.play('click');
+  }
+  function back(){
+    if(page==='paused')act('resume');
+    else if(page==='manual'||page==='controls')act('back');
+    else if(page!=='home' && page!=='play')home();
   }
   addEventListener('keydown',e=>{
-    if(e.ctrlKey || e.metaKey || e.altKey)return;
     const code=e.code;
-    if(page==='play' && bindings[code]){
-      e.preventDefault();if(!e.repeat)press(code,bindings[code]);return;
+    if(capture){
+      e.preventDefault();
+      if(!e.repeat){
+        if(capture.dataset.slot!=='2')remap(code);
+        else if(code==='Escape')listen(null);
+      }
+      return;
+    }
+    const id=bindings.action(code);
+    // System shortcuts can suppress keyup. Drop any holds when they take over.
+    const shortcut=prefix=>!bindings.action(prefix+'Left') && !bindings.action(prefix+'Right');
+    if((e.ctrlKey && shortcut('Control')) || (e.metaKey && shortcut('Meta')) || (e.altKey && shortcut('Alt'))){
+      if(page==='play')releaseAll();
+      return;
+    }
+    if(page==='play'){
+      if(id){e.preventDefault();if(!e.repeat)press(code,id);}
+      return;
     }
     if(e.repeat)return;
-    if(code==='KeyM')$('#sound').click();
-    else if(code==='KeyF')$('#full').click();
-    else if(code==='Escape'||code==='KeyP'){
-      if(page==='play')pause();
-      else if(page==='paused')act('resume');
-      else if(page==='manual')act('back');
-      else if(code==='Escape' && page!=='home')home();
-    }else if((code==='Enter'||code==='Space') && action && !e.target.closest('button,a')){
-      e.preventDefault();act(action);
+    const dir={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[code];
+    if(page==='roster' && (dir||directions.includes(id))){
+      e.preventDefault();moveSelection(dir||id);return;
     }
+    if(code==='Escape'||(page==='paused' && id==='pause')){
+      e.preventDefault();back();
+    }else if((code==='Enter'||code==='Space') && action &&
+       (!e.target.closest('button,a')||e.target.closest('[aria-pressed=true]'))){
+      e.preventDefault();act(action);
+    }else if(id==='mute')$('#sound').click();
+    else if(id==='full')$('#full').click();
   });
-  addEventListener('keyup',e=>release(e.code));
-  for(const button of document.querySelectorAll('[data-hold]')){
+  addEventListener('keyup',e=>{
+    if(e.code.startsWith('Meta'))releaseAll();
+    else release(e.code);
+  });
+  const pollController=Devices.poll((index,down)=>{
+    const code='pad'+index;
+    if(!down){release(code);return;}
+    if(capture){
+      if(capture.dataset.slot==='2')remap(index);
+      else if(index===1)listen(null);
+      return;
+    }
+    if(page==='play'){press(code,bindings.action(index));return;}
+    if(index>=12 && index<=15)moveSelection(['up','down','left','right'][index-12]);
+    else if(index===1)back();
+    else if(index===0 || index===9){
+      const focused=document.activeElement;
+      if(menu.contains(focused) && !focused.hasAttribute('data-hero'))focused.click();
+      else if(action)act(action);
+    }
+  },(vector,dir,prev)=>{
+    if(page==='play'){
+      if(vector && !prev)Rift.press(game,dir);
+      stick=vector;
+    }else if(dir && dir!==prev && !capture)moveSelection(dir);
+  },name=>{
+    if(controller){releaseAll();pause();}
+    controller=name;deviceLabel();
+  });
+  for(const button of pad){
     button.onpointerdown=e=>{
+      if(page!=='play')return;
       e.preventDefault();button.setPointerCapture(e.pointerId);
-      button.classList.add('held');press(e.pointerId,button.dataset.hold);
+      press(e.pointerId,button.dataset.hold);
+      if(button.dataset.hold!=='fire')drag={id:e.pointerId,x:e.clientX,y:e.clientY};
     };
-    button.onlostpointercapture=e=>{release(e.pointerId);button.classList.remove('held');};
+    button.onpointermove=e=>{
+      if(drag?.id!==e.pointerId || (!drag.vector && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6))return;
+      const r=$('.dpad').getBoundingClientRect();
+      const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+      drag.vector=Math.hypot(x,y)<r.width*.1?[0,0]:[x,y];
+      syncPad();
+    };
+    button.onlostpointercapture=e=>release(e.pointerId);
     button.oncontextmenu=e=>e.preventDefault();
   }
+  for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>release(e.pointerId));
+  for(const id of ['cycle','special'])$('#'+id).onclick=()=>press('touch',id);
   addEventListener('blur',()=>{releaseAll();pause();});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){releaseAll();pause();Sound.sleep(true);}
@@ -236,10 +414,9 @@
     }
   }
   function update(){
-    Rift.step(game,keys);
-    // A quick tap can begin and end between two simulation steps.
-    for(const key of tapped)if(![...held.values()].includes(key))keys[key]=false;
-    tapped.clear();
+    input.keys.stick=drag?.vector||stick;
+    Rift.step(game,input.keys);
+    input.afterStep();
     View.update(game);
     for(const e of game.events){
       View.handle(e);Sound.play(e.type);
@@ -247,25 +424,33 @@
     }
     game.events.length=0;
     if(game.score>saved.best){saved.best=game.score;save();}
-    if(game.state==='lost' && game.timer>.86){
+    if(game.state==='lost' && game.timer>1.85){
       Sound.music(null);
-      prompt('Ship lost','Stage '+num(stage+1)+' &nbsp; / &nbsp; Score '+format(game.score)+
-        '<br>Retry with '+format(score)+' points and a full hull.',
+      prompt('Hero down','Stage '+num(stage+1)+' &nbsp; / &nbsp; Score '+format(game.score)+
+        '<br>Retry with '+format(score)+' points and full health.',
         button('launch','Retry stage')+button('home','Title screen','back',false),'launch','lost');
-    }else if(game.state==='clear' && game.timer>2.45){
+    }else if(game.state==='clear' && game.timer>=Rift.exit.end){
       stage++;score=game.score;
       saved.stage=stage===sectors.length?0:stage;saved.score=saved.stage?score:0;
       save();story();
     }
   }
   function frame(t){
+    if(!document.hidden)pollController();
     if(page==='play'){
       pending+=Math.min(.1,Math.max(0,(t-last)/1000));
       while(pending>=Rift.STEP && page==='play'){pending-=Rift.STEP;update();}
       View.draw(game);
-      const stats='Score '+game.score+' • Best '+game.best+' • Hull '+game.player.hp+' • Stage '+(stage+1);
+      if(coarse.matches){
+        const p=game.player;
+        const cycle='↻ '+Rift.specials[p.special].name;
+        const status=p.charge>0?Math.ceil(p.charge)+'s':'Special';
+        if($('#cycle').textContent!==cycle)$('#cycle').textContent=cycle;
+        if($('#special').textContent!==status)$('#special').textContent=status;
+      }
+      const stats='Score '+game.score+' • Best '+game.best+' • Health '+game.player.hp+' • Stage '+(stage+1);
       if($('#readout').textContent!==stats)$('#readout').textContent=stats;
-    }else if(!still && (page==='home'||page==='story'||page==='ending'))skyFrame(t);
+    }else if(!still && (page==='home'||page==='roster'||page==='story'||page==='ending'))skyFrame(t);
     last=t;
     requestAnimationFrame(frame);
   }
