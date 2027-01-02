@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 784 157" role="img" aria-label="Riftwing">
+  <defs>
+    <linearGradient id="chrome" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".13" stop-color="#f6ffff"/>
+      <stop offset=".44" stop-color="#adeaff"/><stop offset=".48" stop-color="#83c3ff"/>
+      <stop offset=".49" stop-color="#2974d7"/><stop offset=".58" stop-color="#4faaff"/>
+      <stop offset=".81" stop-color="#88f4ff"/><stop offset="1" stop-color="#ecffff"/>
+    </linearGradient>
+    <linearGradient id="depth" x2="0" y2="1">
+      <stop stop-color="#76dbff"/><stop offset=".6" stop-color="#1c62d0"/><stop offset="1" stop-color="#183c97"/>
+    </linearGradient>
+    <linearGradient id="heat" x2="0" y2="1">
+      <stop stop-color="#ffdf69"/><stop offset=".45" stop-color="#ff7b2e"/><stop offset="1" stop-color="#ff2649"/>
+    </linearGradient>
+    <path id="name" fill-rule="evenodd" d="
+      M0 0H78L94 15V49L76 64H63L99 102H59L31 66V102H0Z M31 23V43H62V23Z
+      M103 0H135V102H103Z
+      M145 0H230V24H176V41H218L213 64H176V102H145Z
+      M237 0H331V25H300V102H268V25H237Z
+      M336 0H368L376 60L396 17H419L436 60L447 0H477L452 103H422L406 62L386 103H357Z
+      M483 0H514V102H483Z
+      M524 0H555L591 53V0H621V102H590L554 49V102H524Z
+      M650 0H731L724 24H663V78H696V64H675V43H727V102H649L632 85V18Z"/>
+    <path id="spark" d="M0 -17L2 -2L19 0L2 2L0 17L-2 2L-19 0L-2 -2Z" fill="white"/>
+  </defs>
+  <g transform="translate(43 17) skewX(-14)" stroke-linejoin="round">
+    <use xlink:href="#name" fill="#030929" stroke="#030929" stroke-width="13" transform="translate(1 10)"/>
+    <use xlink:href="#name" fill="url(#depth)" stroke="#245dde" stroke-width="5" transform="translate(0 8)"/>
+    <use xlink:href="#name" fill="#142568" stroke="#15265a" stroke-width="6"/>
+    <use xlink:href="#name" fill="url(#chrome)" stroke="#dbffff" stroke-width="2"/>
+    <path d="M0 103H30L-15 128ZM514 103H482L457 126Z M727 104L659 127L704 104Z" fill="#68cbff"/>
+    <path fill="url(#heat)" stroke="#170f37" stroke-width="2" d="M-36 10L-4 15V31L-35 19ZM-28 36L-4 40V55L-29 44ZM-22 61L-4 64V79L-22 69Z M45 113H324L307 122H146Z M332 113H377L361 122H315Z M385 113H430L414 122H369Z M439 113H484L469 122H422Z M492 113H656L529 122H478Z"/>
+  </g>
+  <use xlink:href="#spark" x="156" y="18"/>
+  <use xlink:href="#spark" x="680" y="17"/>
+</svg>

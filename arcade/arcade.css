@@ -18,7 +18,7 @@ body {
     linear-gradient(#070917, #151734 65%, #3a2b53);
 }
 main {
-  width: min(92%, 1136px);
+  width: min(94%, 1380px);
   padding: clamp(32px, 6svh, 84px) 0 clamp(54px, 10svh, 120px);
   text-align: center;
 }
@@ -41,8 +41,8 @@ h1 img {
 }
 nav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 2.2vw, 32px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.7vw, 28px);
 }
 .game {
   position: relative;
@@ -92,6 +92,16 @@ nav {
   --crop: 82%;
 }
 .snowvolt .title img { width: min(74%, 32svh); height: auto }
+.riftwing {
+  --shade: #050624;
+  --accent: #72f6ff;
+  --glow: #865bff20;
+  --rim: #b698ff85;
+  --button: #6740d8;
+  --edge: #391d92;
+  --crop: 89%;
+}
+.riftwing .title img { width: min(88%, 40svh); height: auto; margin-bottom: 4px }
 .cover, .game::before, .game::after {
   position: absolute;
   inset: 0;
@@ -206,6 +216,14 @@ p svg { width: 17px; color: #c3b6e4 }
   .game:hover .play { filter: brightness(1.14) }
 }
 .game:active .play { transform: translateY(3px); box-shadow: 0 1px var(--edge) }
+@media (min-width: 741px) and (max-width: 950px) and (min-height: 541px) {
+  main { width: min(90%, 720px); padding: 25px 0 40px }
+  nav { grid-template-columns: 1fr 1fr }
+  h1 { margin-bottom: 23px }
+  h1 img { width: min(65%, 420px) }
+  .game { height: clamp(305px, 34svh, 410px); padding-bottom: 24px }
+  .play { margin-top: 18px }
+}
 @media (max-width: 740px) {
   main { width: min(91%, 510px); padding: 29px 0 44px }
   h1 { margin-bottom: 24px }
@@ -225,11 +243,11 @@ p svg { width: 17px; color: #c3b6e4 }
   h1 { margin-bottom: 13px }
   h1 span { font-size: 10px }
   h1 img { width: 62svh; margin-top: 3px }
-  nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+  nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px }
   .genre { max-width: 94%; letter-spacing: 0 }
   .snowvolt .title img { width: min(75%, 25svh) }
   .game { height: clamp(215px, 67svh, 345px); padding-bottom: 17px; border-radius: 13px }
-  .genre { top: 11px; left: 11px; padding: 5px 7px; font-size: 9px; gap: 6px }
+  .genre { left: 7px; top: 11px; padding: 5px 6px; font-size: min(5cqw, 9px); gap: 5px }
   .genre svg { width: 12px }
   .yoribane .title img { width: min(61%, 43svh) }
   .koyarune .title { font-size: min(10cqw, 8svh) }

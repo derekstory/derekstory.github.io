@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#040720">
+  <title>Riftwing • The Lost Fleet</title>
+  <link rel="icon" href="art/icon.svg">
+  <link rel="preload" as="image" href="art/cover.webp">
+  <link rel="preload" as="image" href="art/fleet.webp">
+  <link rel="preload" as="font" href="fonts/oxanium.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="home">
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 2v20l16-10z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M2 4q5-1 10 2 5-3 10-2v15q-5-1-10 2-5-3-10-2ZM12 6v15"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path d="M17 8q3 4 0 8m3-11q5 7 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path d="m17 9 6 6m-6 0 6-6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9H9V3M15 3V9H21M3 15H9V21M15 21V15H21"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M21 12H3M11 4l-8 8 8 8"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" stroke-width="5"/></symbol>
+    <symbol id="trophy" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 2H19V4H23V10H21V12H18V14H16V16H14V19H18V22H6V19H10V16H8V14H6V12H3V10H1V4H5ZM3 6V9H5V6ZM19 6V9H21V6Z"/><path d="M8 4v5h2V4Z" stroke="none" fill="#fff4b8"/></symbol>
+  </svg>
+  <div id="scene"></div>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div id="field" hidden>
+    <canvas id="space" width="1280" height="720" aria-label="Riftwing side-scrolling space battle"></canvas>
+    <div id="readout" aria-live="off"></div>
+    <button id="pauseBtn" aria-label="Pause" title="Pause (P)"><svg><use href="#pause"/></svg></button>
+  </div>
+  <div id="touch" hidden>
+    <img class="console-logo" src="art/logo.svg" alt="">
+    <span class="tip">Double-tap a direction to boost</span>
+    <div class="dpad">
+      <button data-hold="up" aria-label="Up"></button>
+      <button data-hold="left" aria-label="Left"></button>
+      <button data-hold="right" aria-label="Right"></button>
+      <button data-hold="down" aria-label="Down"></button>
+    </div>
+    <button data-hold="fire">Fire</button>
+  </div>
+  <main id="menu"></main>
+  <header>
+    <a id="arcade" href="../"><svg><use href="#back"/></svg>Arcade</a>
+    <div id="best"><svg><use href="#trophy"/></svg>Best <b>0000000</b></div>
+    <div class="tools">
+      <button id="sound" title="Toggle sound (M)" aria-label="Mute"><svg><use href="#volume"/></svg></button>
+      <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button>
+    </div>
+  </header>
+  <aside id="notice" hidden>Storage unavailable. Progress will last for this session.</aside>
+  <script src="story.js"></script>
+  <script src="flight.js"></script>
+  <script src="render.js"></script>
+  <script src="sound.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

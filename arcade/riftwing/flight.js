@@ -1,0 +1,390 @@
+// Fixed-step combat. All positions are in the 1280 x 720 playfield.
+const Rift = (() => {
+  const W = 1280, H = 720, STEP = 1/60, TAU = Math.PI*2, HULL = 6;
+  const clamp = (n,a,b) => Math.min(b,Math.max(n,a));
+  const powers = {
+    spread: ['Scatter', '#59ffff','Split each burst into five shots.',14,'S'],
+    rapid: ['Overdrive','#ffc04b','Double the fire rate.',13,'R'],
+    shield: ['Aegis','#66aaff','Absorb the next two hits.',0,'A'],
+    seekers: ['Seekers','#ff915c','Launch a pair of tracking missiles.',16,'M'],
+    nova: ['Nova','#fff180','Blast every enemy and clear incoming shots.',0,'N'],
+    wing: ['Wingmates','#76ffba','Two escorts add covering fire.',18,'W'],
+    freeze: ['Time slip','#94eaff','Slow enemy flight and incoming fire.',8,'T'],
+    lance: ['Railgun','#e499ff','Pierce entire formations with heavy bolts.',14,'L'],
+    repair: ['Repair','#66ffa6','Restore two hull points. Full hull earns 500.',0,'+'],
+    arc: ['Arc relay','#73baff','Chain hits to a second target.',16,'Z'],
+    double: ['Gold rush','#ffdc61','Double all points, including boss bonuses.',15,'2'],
+    turbo: ['Slipstream','#60ffff','Recharge boost four times faster.',15,'B'],
+    plasma: ['Plasma','#ff75c4','Detonate shots on impact for area damage.',15,'P'],
+    magnet: ['Tractor','#be9eff','Draw in power-ups from across the screen.',20,'U']
+  };
+  const drops = Object.keys(powers);
+  const directions = {left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]};
+  const enemies = { wasp:[1,21,120], dart:[1,20,140], eye:[2,23,210], tank:[5,32,360],
+    moth:[3,27,240], mine:[2,21,180], sniper:[3,25,280] };
+  const waves = {
+    v:[7,'wasp'], s:[8,'dart'], c:[8,'wasp'], w:[8,'eye'], l:[7,'wasp'],
+    d:[6,'moth'], h:[10,'dart'], o:[8,'eye'], r:[5,'tank'], m:[9,'mine'], f:[10,'wasp']
+  };
+  // Coordinates are sampled from the age of each ship, independent of frame rate.
+  function position(e) {
+    const {form:f,age:t,i,side:k,base:b,speed:s} = e;
+    const p=t*s, a=i>>1;
+    let x=W+38-p, y=b;
+    switch(f) {
+      case 'v': y=b+k*(a+1)*64*(i===6?0:1)+Math.sin(p/160)*25; break;
+      case 's': y=365+193*Math.sin(p/139); break;
+      case 'c': y=360+k*(224-p*.34); break;
+      case 'w': y=365+k*(70+120*Math.cos(p/115)); break;
+      case 'l': x+=170*Math.sin(p/99); y=355+156*Math.cos(p/99); break;
+      case 'd': y=360+k*(222-215*Math.pow(Math.sin(p/260),4)); break;
+      case 'h': y=b+155*k*Math.sin(p/130); break;
+      case 'f': {
+        // Assemble two flights, hover in ranks, then peel off in pairs.
+        const approach=Math.max(0,1-t/1.34), dive=Math.max(0,t-2.36-a*.23);
+        const slot=807+a*89;
+        x=slot+(W+45-slot)*approach**2-dive*s*1.32;
+        y=b+k*(94+27*Math.sin(t*3)+115*approach-166*Math.sin(dive*2));
+        break;
+      }
+      case 'o': {
+        const angle=t*1.95+i*Math.PI/4;
+        x+=148*Math.cos(angle)+118; y=363+156*Math.sin(angle); break;
+      }
+      case 'r': y=146+108*i+Math.sin(t*2)*31; break;
+      case 'm': y=144+((i*143)%438)+Math.sin(t*3)*39; break;
+    }
+    e.x=x; e.y=clamp(y,94,641);
+  }
+  function create(stage, spec, score=0, best=0) {
+    return {
+      stage, spec, score, best, target:best, record:score>0 && score>=best, time:0, world:0,
+      state:'flight', wave:0, next:.18, kills:0, chain:0, multiplier:1, timer:0,
+      player:{x:174,y:360,dy:0,hp:HULL,shield:0,immune:0,boost:0,cool:0,
+        fire:0,missile:0,taps:{},buffs:{}},
+      foes:[], bullets:[], shots:[], pickups:[], rays:[], events:[], boss:null
+    };
+  }
+  function event(g,type,x,y,props={}) { g.events.push({type,x,y,...props}); }
+  function press(g,dir) {
+    const p=g.player;
+    if (!directions[dir] || g.state!=='flight') return;
+    if (g.time-p.taps[dir]<.27 && p.cool<=0) {
+      p.taps[dir]=-1; p.boost=.15; p.cool=p.buffs.turbo ? .25 : 1;
+      p.immune=Math.max(p.immune,.34); p.vector=directions[dir];
+      event(g,'boost',p.x,p.y);
+    } else p.taps[dir]=g.time;
+  }
+  function addScore(g,points) {
+    const gain=points*(g.player.buffs.double?2:1);
+    g.score+=gain;
+    if(g.score>g.best){
+      if(!g.record){ g.record=true; event(g,'record',224,36); }
+      g.best=g.score;
+    }
+    return gain;
+  }
+  function spawn(g) {
+    const form=g.spec.plan[g.wave], [count,kind]=waves[form];
+    const base=360+Math.sin(g.wave*2)*56;
+    for(let i=0;i<count;i++){
+      const side=i%2===0?1:-1;
+      let delay=i*.26;
+      if(form==='v') delay=i===6?0:((i>>1)+1)*.31;
+      if('wcdh'.includes(form)) delay=(i>>1)*.48;
+      if(form==='o' || form==='f') delay=0;
+      if(form==='r') delay=i%2*.52;
+      const type=(g.stage>1 && i===count-1 && 'rmw'.includes(form))?'sniper':kind;
+      const [hp,r,value]=enemies[type];
+      const speed=(form==='r'?151:form==='m'?186:form==='o'?205:form==='l'?242:270)+g.stage*7;
+      g.foes.push({form,i,side,base,speed,type,x:1500,y:base,age:-delay,r,value,
+        hp,fire:.87+((i*7+g.wave*3)%11)*.135,flash:0});
+    }
+    g.wave++; g.next=g.world+4.22-g.stage*.067;
+    if(g.wave===g.spec.plan.length) g.next+=3.15;
+  }
+  function bullet(g,x,y,angle,speed,r=7,color='#ff4766') {
+    g.bullets.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,r,color});
+  }
+  function fan(g,e,n,angle,gap,speed,color,r) {
+    for(let i=0;i<n;i++) bullet(g,e.x,e.y,angle+(i-(n-1)/2)*gap,speed,r,color);
+  }
+  function fireEnemy(g,e) {
+    if(e.x>W-18 || e.x<g.player.x+100 || e.type==='mine')return;
+    const angle=Math.atan2(g.player.y-e.y,g.player.x-e.x);
+    const speed=197+g.stage*10;
+    if(e.type==='sniper') ray(g,e.y,18);
+    else if(e.type==='tank')fan(g,e,3,angle,.25,speed,'#ff7046',8);
+    else if(e.type==='moth')fan(g,e,2,angle,.15,speed,'#ff63a9');
+    else if(e.type==='eye' || (e.i+g.wave)%(g.stage<3?3:2)===0)
+      bullet(g,e.x,e.y,angle,speed);
+  }
+  function ray(g,y,width) {
+    g.rays.push({y,width,time:0}); event(g,'charge',W,y);
+  }
+  function enterBoss(g) {
+    const hp=74+g.stage*8+(g.stage===9?38:0);
+    g.boss={isBoss:true,x:1450,y:360,r:98,age:0,hp,max:hp,flash:0,fire:1.85,cycle:0,step:0,
+      angle:0,barrier:0,phase:false,burst:0,recover:0};
+    event(g,'alarm',640,330);
+  }
+  function attack(g,b) {
+    const angle=Math.atan2(g.player.y-b.y,g.player.x-b.x);
+    const phase=b.hp<b.max*.5?1:0, s=213+g.stage*10+phase*37;
+    const pattern=g.spec.attacks[b.cycle%g.spec.attacks.length];
+    const i=b.step, k=i%2?1:-1;
+    const color=i%2?'#ff7945':'#ff3e8d';
+    let duration=1, wait=.21;
+    switch(pattern){
+      case 'fan':
+        duration=2;wait=.58;fan(g,b,5+phase*2,angle,.24,s,color,9);break;
+      case 'twins':
+        duration=5;wait=.23;
+        for(const sign of [-1,1]) bullet(g,b.x-48,b.y+sign*54,angle,s+72,8,color);
+        break;
+      case 'wall': {
+        const gap=140+((b.cycle*107)%414);
+        for(let y=78;y<679;y+=40) if(Math.abs(gap-y)>75)
+          bullet(g,W+10,y,Math.PI,s-18,11,'#ff8354');
+        break;
+      }
+      case 'spiral':
+        duration=15; wait=.105;
+        for(let j=0;j<3+phase;j++) bullet(g,b.x,b.y,i*.184+j*TAU/(3+phase),s*.84,8,color);
+        break;
+      case 'feathers':
+        duration=6;wait=.29;
+        fan(g,b,4,Math.PI+.7*Math.sin(i*1.2),.14,s+30,color); break;
+      case 'beam':
+        ray(g,g.player.y,32);
+        if(phase) ray(g,g.player.y>360?g.player.y-185:g.player.y+185,23);
+        break;
+      case 'cannon':
+        duration=4;wait=.43;
+        fan(g,b,3,angle,.11,s+115,'#ff6244',12);break;
+      case 'crossfire':
+        duration=6;wait=.24;
+        for(const side of [-1,1])fan(g,{x:b.x,y:360-side*257},2,Math.PI-side*(.21+i*.11),.24,s,color);
+        break;
+      case 'mines':
+        for(let j=0;j<5;j++)g.foes.push({i:j,form:'m',age:-j*.22,x:1400,y:300,type:'mine',
+          speed:195,r:21,value:0,hp:2,fire:Infinity,flash:0});
+        break;
+      case 'sun':
+        duration=3;wait=.5;
+        for(let j=0;j<20;j++)bullet(g,b.x,b.y,i*.16+j*TAU/20,s,9,color);
+        break;
+      case 'snake':
+        duration=16;wait=.12;
+        fan(g,b,2,Math.PI+Math.sin(i*.46)*.56,.36,s+32,k===1?'#ff4766':'#ffd059');break;
+    }
+    b.step++;
+    if(b.step>=duration){
+      b.step=0; b.cycle++; b.fire=1.52-g.stage*.055-phase*.23;
+    } else b.fire=wait;
+  }
+  function moveBoss(g,dt){
+    const b=g.boss; b.age+=dt; b.flash-=dt;
+    const t=b.age;
+    b.barrier-=dt;
+    b.recover-=dt;
+    if(b.recover<=0)b.burst=0;
+    b.angle+=dt*(.71+g.stage*.036+(b.phase ? .14 : 0));
+    b.x=Math.max(1050+52*Math.sin(t*1.6),1450-t*305);
+    b.y=357+(165+g.stage*4)*Math.sin(b.angle);
+    if([1,5,8,9].includes(g.stage)) b.x-=260*Math.pow(Math.max(0,Math.sin(t*1.2-2)),5);
+    b.fire-=dt;
+    if(b.fire<=0)attack(g,b);
+  }
+  function hurt(g) {
+    const p=g.player;
+    if(p.immune>0 || g.state!=='flight')return;
+    p.immune=1.6;
+    if(p.shield>0){p.shield--; event(g,'block',p.x,p.y); return;}
+    g.chain=0;g.multiplier=1;
+    p.hp--;event(g,'damage',p.x,p.y);
+    if(!p.hp){g.state='lost';event(g,'explode',p.x,p.y,{large:true});}
+  }
+  function hit(g,e,damage) {
+    if(!e || e.hp<=0 || g.state!=='flight')return;
+    if(e.isBoss){
+      // The core can absorb a whole volley at once. Nova bypasses this armor.
+      if(e.barrier>0)return;
+      if(damage<16){
+        damage=Math.min(damage,3-e.burst);
+        if(!damage)return;
+        if(!e.burst)e.recover=.18;
+        e.burst+=damage;
+      }
+      if(!e.phase && e.hp-damage<=e.max/2){
+        e.phase=true;e.barrier=1.2;e.fire=1.25;e.step=0;e.cycle++;
+        g.bullets=[];g.rays=[];
+        g.pickups.push({key:g.player.hp<=3?'repair':'seekers',x:e.x-105,y:e.y,age:0});
+        event(g,'phase',e.x,e.y);
+      }
+    }
+    e.hp-=damage;e.flash=.075;
+    if(e.hp>0)return;
+    if(e.isBoss){
+      g.state='clear';g.timer=0;
+      g.bonus=addScore(g,3000+1000*g.stage+g.player.hp*250);
+      g.bullets=[]; g.rays=[];g.foes=[];g.shots=[];g.pickups=[];
+      event(g,'victory',e.x,e.y);return;
+    }
+    event(g,'explode',e.x,e.y);
+    if(!e.value)return;
+    g.kills++;g.chain++;
+    g.multiplier=Math.min(5,1+Math.floor(g.chain/6));
+    const gain=addScore(g,e.value*g.multiplier);
+    event(g,'points',e.x,e.y,{text:'+'+gain});
+    if((g.kills-3)%5===0){
+      let key=drops[(Math.floor((g.kills-3)/5)+g.stage*3)%drops.length];
+      if(g.player.hp<=2 && g.kills%2===0)key='repair';
+      g.pickups.push({key,x:e.x,y:e.y,age:0});
+    }
+  }
+  function collect(g,key) {
+    const p=g.player, [name,color,,seconds]=powers[key];
+    if(seconds)p.buffs[key]=seconds;
+    if(key==='shield')p.shield=2;
+    if(key==='repair'){
+      if(p.hp===HULL)addScore(g,500);
+      p.hp=Math.min(HULL,p.hp+2);
+    }
+    if(key==='nova'){
+      g.bullets=[];g.rays=[];
+      for(const e of g.foes)if(e.x<W)hit(g,e,12);
+      hit(g,g.boss,16);
+    }
+    event(g,'pickup',p.x,p.y,{name,key,color});
+  }
+  function shoot(g) {
+    const p=g.player,b=p.buffs;
+    const shot=(x,y,vy,kind,damage=1)=>g.shots.push({x,y,vx:kind==='seeker'?470:970,vy,
+      kind,damage,passed:kind==='lance'?new Set():null});
+    const cannon=b.lance?'lance':b.plasma?'plasma':'pulse';
+    shot(p.x+33,p.y,0,cannon,b.lance?3:b.plasma?2:1);
+    if(b.spread)for(const vy of [-280,-139,139,280])shot(p.x+22,p.y,vy,cannon);
+    if(b.wing)for(const k of [-1,1])shot(p.x-8,p.y+k*46,0,'wing');
+    if(b.seekers && p.missile<=0){
+      for(const k of [-1,1])shot(p.x,p.y,k*205,'seeker',4);
+      p.missile=.68;
+    }
+    p.fire+=b.rapid ? .064 : .128;
+    event(g,'shoot',p.x+39,p.y,{kind:cannon});
+  }
+  function movePlayer(g,dt,keys) {
+    const p=g.player;
+    for(const key of Object.keys(p.buffs)){
+      p.buffs[key]-=dt;
+      if(p.buffs[key]<=0)delete p.buffs[key];
+    }
+    p.immune-=dt;p.cool-=dt;p.fire=Math.max(-dt,p.fire-dt);p.missile-=dt;
+    let dx=Number(!!keys.right)-Number(!!keys.left),dy=Number(!!keys.down)-Number(!!keys.up);
+    let speed=369/(Math.hypot(dx,dy)||1);
+    if(p.boost>0){[dx,dy]=p.vector;speed=1150;p.boost=p.boost<=dt+.00001?0:p.boost-dt;}
+    p.x=clamp(p.x+dx*dt*speed,43,g.boss?1140:W-45);
+    p.y=clamp(p.y+dy*dt*speed,100,639);
+    p.dy+=(dy-p.dy)*.21;
+    if(keys.fire && p.fire<=0)shoot(g);
+  }
+  function near(o,e,rx,ry) {
+    return ((o.x-e.x)/rx)**2+((o.y-e.y)/ry)**2<=1;
+  }
+  function closest(s,targets,max,skip){
+    let result;
+    for(const e of targets){
+      if(e===skip || e.hp<=0 || e.x>W+5)continue;
+      const d=(s.x-e.x)**2+(s.y-e.y)**2;
+      if(d<max*max){max=Math.sqrt(d);result=e;}
+    }
+    return result;
+  }
+  function resolveShots(g,dt,targets) {
+    const b=g.player.buffs;
+    for(const s of g.shots){
+      if(s.kind==='seeker'){
+        const e=closest(s,targets,1200);
+        if(e){
+          const a=Math.atan2(e.y-s.y,e.x-s.x);
+          s.vx+=(725*Math.cos(a)-s.vx)*.23; s.vy+=(725*Math.sin(a)-s.vy)*.23;
+        }
+      }
+      s.x+=dt*s.vx;s.y+=dt*s.vy;
+      for(const e of targets){
+        if(e.hp<=0 || e.x>W+18 || s.passed?.has(e) || !near(s,e,e.r+10,e.r*.83+6))continue;
+        hit(g,e,s.damage);event(g,'impact',s.x,s.y);
+        if(b.arc){
+          const other=closest(e,targets,320,e);
+          if(other){hit(g,other,2);event(g,'arc',e.x,e.y,{tx:other.x,ty:other.y});}
+        }
+        if(b.plasma){
+          for(const other of targets)if(e!==other && near(s,other,98,98))hit(g,other,2);
+          event(g,'plasma',s.x,s.y);
+        }
+        if(!s.passed){s.done=true;break;}
+        s.passed.add(e);
+      }
+    }
+    g.shots=g.shots.filter(s=>!s.done && s.x<W+28 && s.x>-10 && s.y>0 && s.y<H);
+  }
+  function step(g,keys={}) {
+    const dt=STEP;
+    if(g.state==='lost'){g.timer+=dt;return;}
+    g.time+=dt;
+    const p=g.player;
+    if(g.state==='clear'){
+      g.timer+=dt;
+      if(g.timer>.75)p.x+=dt*(g.timer-.75)*1280;
+      return;
+    }
+    movePlayer(g,dt,keys);
+    const delta=p.buffs.freeze ? dt*.48 : dt;
+    g.world+=delta;
+    if(g.world>=g.next && !g.boss){
+      if(g.wave<g.spec.plan.length)spawn(g);
+      else enterBoss(g);
+    }
+    if(g.boss)moveBoss(g,delta);
+    for(const e of g.foes){
+      e.age+=delta;
+      if(e.age<0)continue;
+      position(e); e.flash-=dt;e.fire-=delta;
+      if(e.fire<=0){fireEnemy(g,e);e.fire=2.75-g.stage*.075;}
+    }
+    const targets=g.boss?[...g.foes,g.boss]:g.foes;
+    resolveShots(g,dt,targets);
+    if(g.state!=='flight')return;
+    for(const e of targets){
+      if(e.hp<=0 || !near(p,e,e.r+13,e.r*.78+7))continue;
+      if(!e.isBoss && p.boost>0)hit(g,e,10);
+      else if(!e.isBoss && p.immune<=0){hurt(g);e.hp=0;event(g,'explode',e.x,e.y);}
+      else if(e.isBoss)hurt(g);
+    }
+    g.foes=g.foes.filter(e=>e.hp>0 && e.x>-60);
+    g.bullets=g.bullets.filter(s=>{
+      s.x+=s.vx*delta;s.y+=s.vy*delta;
+      if(near(p,s,s.r+12,s.r+7)){hurt(g);return false;}
+      return s.x>-16 && s.x<W+30 && s.y>48 && s.y<687;
+    });
+    g.rays=g.rays.filter(r=>{
+      r.time+=delta;
+      if(r.time>.96 && Math.abs(p.y-r.y)<r.width/2+6)hurt(g);
+      return r.time<1.31;
+    });
+    if(g.state!=='flight')return;
+    // A nova can release more capsules. Process those on the next tick.
+    const active=g.pickups;g.pickups=[];
+    for(const item of active){
+      item.age+=dt;
+      const d=Math.hypot(p.x-item.x,p.y-item.y);
+      if(d<43){collect(g,item.key);if(g.state!=='flight')return;continue;}
+      if(p.buffs.magnet || d<145){
+        item.x+=(p.x-item.x)/d*612*dt;item.y+=(p.y-item.y)/d*612*dt;
+      } else {item.x-=dt*172;item.y+=dt*40*Math.cos(item.age*3);}
+      if(item.x>-25)g.pickups.push(item);
+    }
+  }
+  return {create,step,press,collect,addScore,position,powers,HULL,W,H,STEP,clamp};
+})();
+if(typeof module!=='undefined')module.exports=Rift;
