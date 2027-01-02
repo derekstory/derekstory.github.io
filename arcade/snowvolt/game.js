@@ -6,6 +6,8 @@
     left:'M15 5l-7 7 7 7',right:'M8 5l7 7-7 7',
     race:'M3 21V4m0 1c7-5 11 5 18 0v11c-7 5-11-5-18 0M9 4v11m6-9v11M3 10c7-5 11 5 18 0',
     trophy:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2c0 5 1 7 5 7m11-7h4c0 5-1 7-5 7m-5 3v5m-5 1h10',
+    watch:'M12 6a8 8 0 1 1 0 16 8 8 0 0 1 0-16ZM10 2h4m-2 0v4m6 2 2-2m-8 8 3-4',
+    ghost:'M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3-4 3ZM9 10v2m6-2v2',
     fast:'M4 5l7 7-7 7m9-14 7 7-7 7',
     gear:'M5 18a7 7 0 0 1 14 0M12 3a4 4 0 1 1-.01 0M1 21h22M19 3l3 3m-3 0 3-3',
     help:'M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01',
@@ -122,26 +124,32 @@
     const best=save.best[level],old=save.sprint[level].time?save.sprint[level]:save.classic[level];
     const goal=level<save.wins?'Finish 1st to continue':'Win '+(unlocksRider(n)?riders[n][0]+' &amp; ':'')+boards[n][0];
     const reward=story&&!cleared?goal:
-      best.time?'Best &nbsp; '+time(best.time)+' &nbsp; • &nbsp; '+int(best.style)+' pts':
+      best.time?'Best time '+time(best.time)+' • '+int(best.style)+' pts':
       old.time?'Classic best &nbsp; '+time(old.time):story?'Chapter cleared':wins>=courses.length-1?'Set your first time':'Unlock courses in Story Mode';
     const list=courses.map((course,i)=>{
-      const locked=i>wins;
+      const locked=i>wins,record=save.best[i].time;
+      const stamp=record?'<b class="course-best">'+icon('watch')+'Best '+time(record)+'</b>':'';
       return '<button class="course '+(level===i?'selected':'')+'" data-do="course" data-i="'+i+'" style="--track:'+bg(i)+'" '+(locked?'disabled':'')+'>'+
-        '<small>'+two(i+1)+'</small><span>'+course.name+'</span>'+icon(locked?'lock':i<wins?'check':'right')+'</button>';
+        '<small>'+two(i+1)+'</small><span>'+course.name+stamp+'</span>'+icon(locked?'lock':i<wins?'check':'right')+'</button>';
     }).join('');
     const complete=story&&wins===courses.length&&n===courses.length;
     const heading=story?'<h2>Story Mode <small>'+wins+' / '+courses.length+' wins</small></h2>':quickHeading(2);
-    const kit=story?'<button class="kit" data-do="locker">'+icon('gear')+' '+riders[currentRider()][0]+' &nbsp;/&nbsp; '+boards[save.board][0]+icon('right')+'</button>':
-      '<small class="course-count">'+icon('race')+' '+(lastOpenLevel()+1)+' / '+courses.length+' courses open</small>';
+    const count=story?'':'<small class="course-count" title="Courses open">'+icon('race')+(lastOpenLevel()+1)+'/'+courses.length+'</small>';
+    const hint=best.ghost?'Your ghost replays your fastest run.':best.time?'Beat your best to save a ghost.':'Finish once to race a replay of your run.';
+    const help='<button data-do="help" aria-label="How to play">'+(story?'How to play':icon('help'))+'</button>';
+    const options=story?'<div class="pair"><button data-do="start">Skip to race</button>'+
+      (complete?'<button data-do="ending">Epilogue</button>':help)+'</div>':
+      '<div class="pair trials"><button data-do="solo">Solo run</button>'+
+      '<button data-do="ghost" aria-describedby="ghost-hint" '+(best.ghost?'':'disabled')+'>'+icon('ghost')+'Race my ghost</button>'+help+
+      '</div><p id="ghost-hint">'+hint+'</p>';
     screen('courses','<section class="wrap">'+heading+
       '<div class="split"><div class="rows">'+list+'</div><div class="detail"><small class="field-info">'+
       (story?two(n)+' &nbsp; '+LastLift[level][0]:chosen.name)+' <span>'+int(chosen.length)+' m</span></small>'+
       '<div class="field">'+field+'</div>'+
-      '<div class="reward">'+icon(cleared?'check':'trophy')+reward+'</div>'+
-      kit+
+      '<div class="reward">'+icon(cleared?'check':'trophy')+reward+count+'</div>'+
+      (story?'<button class="kit" data-do="locker">'+icon('gear')+' '+riders[currentRider()][0]+' &nbsp;/&nbsp; '+boards[save.board][0]+icon('right')+'</button>':'')+
       label(story?(cleared?'Replay chapter':'Play chapter'):'Race now','race',story?'chapter':'start','primary')+
-      '<div class="pair"><button data-do="'+(story?'start':'solo')+'">'+(story?'Skip to race':'Solo run')+'</button>'+
-      (complete?'<button data-do="ending">Epilogue</button>':'<button data-do="help">How to play</button>')+'</div></div></div></section>');
+      options+'</div></div></section>');
   }
   function confirmRestart(){
     const open=Math.min(save.wins+1,courses.length);
@@ -193,17 +201,24 @@
     screen('help','<section class="wrap guide"><h2>How to play</h2>'+hints.map(([k,t,p])=>'<div><b>'+k+'</b><p><strong>'+t+'</strong> '+p+'</p></div>').join('')+
       label(returnPage==='title'?'Story Mode':'Got it','check',returnPage==='title'?'story':'back','primary')+'</section>');
   }
-  function start(solo=false){
-    race=Snow.create(save,level,story?'story':solo?'solo':'quick');
+  function start(mode='quick'){
+    race=Snow.create(save,level,story?'story':mode);
+    const best=save.best[level].time;
+    $('#target').textContent=best?(race.ghost?'Ghost ':'Best ')+time(best):'';
+    $('#target').classList.toggle('ghost',!!race.ghost);
     countdown=2.55;flash=tip='';acc=0;
     burst.innerHTML=flight.innerHTML=chain.innerHTML=coach.innerHTML='';
     chain.dataset.move='';
     route.querySelectorAll('em').forEach(el=>el.remove());
-    dots=race.rivals.map(r=>{
+    dots=(race.ghost?[race.ghost]:race.rivals).map(r=>{
       const dot=document.createElement('em');
-      dot.title=riders[r.rider][0];
-      dot.style.backgroundColor=Snow.color(r.rider);
-      dot.style.top=(r.slot%3*33.33+16.67)+'%';
+      if(race.ghost){
+        dot.className='ghost';dot.title='Your ghost';
+      }else{
+        dot.title=riders[r.rider][0];
+        dot.style.backgroundColor=Snow.color(r.rider);
+        dot.style.top=(r.slot%3*33.33+16.67)+'%';
+      }
       route.append(dot);return dot;
     });
     audio.music(race.course.music,430,true);audio.pause(false);
@@ -215,24 +230,27 @@
     screen('paused','<section class="dialog"><h2>Paused</h2>'+label('Resume','play','resume','primary')+label('Restart','retry','restart')+
       label('How to play','help','help')+label('Quit race','left','quit')+'</section>');
   }
+  const newBest=()=>race.bestDelta===null||race.bestDelta<0;
+  const ghostResult=()=>race.bestDelta===0?'Tie!':race.bestDelta<0?'You win!':'Ghost wins';
   function crossLine(){
     earned=Snow.complete(save,race);store();
     if(story&&race.won)prepareScene(level+1);
     screen('finish');finishTime=0;
-    const hero=race.won||race.solo;
+    const hero=race.ghost?race.bestDelta<0:race.won||race.solo;
     audio.cross(hero);
-    const result=race.solo?'Run complete':race.won?'Victory':place[race.place]+' place';
+    const result=race.ghost?ghostResult():race.solo?'Run complete':race.won?'Victory':place[race.place]+' place';
     const photo=$('#photo');
     photo.className=hero?'winner':'';
     photo.innerHTML='<section><aside>'+portrait(race.rider)+'</aside><small>'+race.course.name+'</small><strong>'+result+'</strong>'+
-      '<span>'+time(race.time)+' &nbsp; / &nbsp; '+int(race.score)+' pts</span></section>';
+      '<span>'+time(race.time)+' &nbsp; / &nbsp; '+int(race.score)+' pts</span>'+
+      (newBest()?'<b>'+icon('watch')+'New personal best!</b>':'')+'</section>';
   }
   function finish(){
     if(page!=='finish')return;
     const win=race.won,solo=race.solo,n=level+1;
     audio.music('menu',850);
     const finalChapter=n===courses.length;
-    const result=solo?'Run complete':win?story&&finalChapter?'Champion!':'Victory!':place[race.place]+' place';
+    const result=race.ghost?ghostResult():solo?'Run complete':win?story&&finalChapter?'Champion!':'Victory!':place[race.place]+' place';
     const next=win&&story;
     const reward=(unlocksRider(n)?'<div class="rival">'+portrait(n)+'<div><small>Unlocked</small><h3>'+riders[n][0]+'</h3></div></div>':'<h3>Board unlocked</h3>')+
       '<div class="reward">'+icon('bolt')+boards[n][0]+' board</div>'+
@@ -242,13 +260,22 @@
       '<div class="'+(r===race?'mine':'')+'"><b>'+place[i+1]+'</b>'+portrait(r.rider)+
       riders[r.rider][0]+(r===race?' (you)':'')+'<span>'+
       (r.finishTime?time(r.finishTime):Math.ceil(race.course.length-r.dist)+' m left')+'</span></div>').join('')+'</div>';
-    const stats=[['Time',time(race.time)],['Tricks',race.landed],['Grinds',race.grinds],['Wipeouts',race.falls],['Style',int(race.score)]];
+    const stats=[['Tricks',race.landed],['Grinds',race.grinds],['Wipeouts',race.falls],['Style',int(race.score)]];
+    const delta=race.bestDelta;
+    const comparison=delta===null?'First finish':delta===0?'Matched':Math.abs(delta).toFixed(2)+'s '+(delta<0?'faster':'slower');
+    const target=race.ghost?'Ghost':newBest()?'Prev. best':'Best time';
+    const record='<div class="record'+(newBest()?' improved':'')+'">'+icon('watch')+
+      '<div>'+(newBest()?'New best':'Your time')+'<b>'+time(race.time)+'</b></div>'+
+      (race.previousBest?'<div>'+target+'<b>'+time(race.previousBest)+'</b></div>':'')+'<span>'+comparison+'</span></div>';
+    const summary=race.ghost?'<div class="rival">'+portrait(race.ghost.rider)+'<div><small>Your ghost</small><h3>'+
+      riders[race.ghost.rider][0]+'</h3><p>'+boards[race.ghost.board][0]+'</p></div></div>':
+      earned?reward:solo?'<h3>Solo run</h3>':'<h3>'+ (win?'1st place':riders[field[0].rider][0]+' wins')+'</h3><p>'+
+      (win?'You beat all nine rivals!':'Hold '+(touch?'Flip':'Space')+' on snow ramps to chain tricks for speed.')+'</p>';
     screen('results','<section class="wrap results"><h2>'+result+'</h2><div class="split"><div class="detail">'+
-      '<h4>'+courses[level].name+'</h4>'+ranking+'<div class="stats">'+
-      stats.slice(solo?0:1).map(([k,v])=>'<div>'+k+' <b>'+v+'</b></div>').join('')+
-      '</div></div><div class="detail">'+(earned?reward:'<h3>'+ (win?'1st place':solo?'Solo run':riders[field[0].rider][0]+' wins')+'</h3><p>'+
-      (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat all nine rivals!':'Hold '+(touch?'Flip':'Space')+' on snow ramps to chain tricks for speed.')+'</p>')+
-      label(next?(finalChapter?'Epilogue':'Next chapter'):'Race again',next?'race':'retry',next?(finalChapter?'ending':'next'):'restart','primary')+
+      '<h4>'+courses[level].name+'</h4>'+record+ranking+'<div class="stats">'+
+      stats.map(([k,v])=>'<div>'+k+' <b>'+v+'</b></div>').join('')+
+      '</div></div><div class="detail">'+summary+
+      label(next?(finalChapter?'Epilogue':'Next chapter'):race.ghost&&newBest()?'Race new ghost':'Race again',next?'race':'retry',next?(finalChapter?'ending':'next'):'restart','primary')+
       '<div class="pair"><button data-do="courses">'+(story?'Story Mode':'Courses')+'</button>'+
       (story?'<button data-do="locker">Gear</button>':'<button data-do="quick">Change rider</button>')+'</div></div></div></section>');
   }
@@ -302,8 +329,9 @@
       case 'help':returnPage=page;help();break;
       case 'results':finish();break;
       case 'start':start();break;
-      case 'solo':start(true);break;
-      case 'restart':start(race.solo);break;
+      case 'solo':start('solo');break;
+      case 'ghost':if(!story&&save.best[level].ghost)start('ghost');break;
+      case 'restart':start(race.ghost?'ghost':race.solo?'solo':'quick');break;
       case 'pause':pause();break;
       case 'resume':audio.pause(false);screen('race');break;
       case 'quit':audio.music('menu');audio.pause(false);coursesMenu();break;
@@ -360,7 +388,7 @@
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   window.addEventListener('blur',pause);
-  const rank=$('#rank'),route=$('#route'),clock=$('#clock'),speed=$('#speed'),coach=$('#coach'),flight=$('#flight'),burst=$('#burst'),count=$('#count');
+  const rank=$('#rank'),route=$('#route'),clock=$('#elapsed'),speed=$('#speed'),coach=$('#coach'),flight=$('#flight'),burst=$('#burst'),count=$('#count');
   const myDot=route.querySelector('i'),fill=route.querySelector('b'),chain=$('#chain');
   const power=$('#power'),warning=$('#warning');
   let dots=[];
@@ -374,15 +402,18 @@
   }
   function updateHud(){
     const a=race.air,field=Snow.order(race),position=field.indexOf(race)+1,km=countdown>0?0:Math.round(3.6*race.speed);
-    const pos=race.solo?'Solo':place[position];
-    const lead=race.solo?0:race.dist-field[position===1?1:0].dist;
+    const pos=race.ghost?'You':race.solo?'Solo':place[position];
+    const lead=race.ghost?race.dist-race.ghost.dist:race.solo?0:race.dist-field[position===1?1:0].dist;
     if(rank.dataset.pos!==pos){
       rank.dataset.pos=pos;
       rank.innerHTML='<b>'+pos+'</b>'+(race.solo?'':'<em>/10</em>')+'<small></small>';
     }
-    rank.lastChild.textContent=race.solo?int(race.score)+' pts':race.time===0?'Starting grid':Math.round(Math.abs(lead))+' m '+(lead>=0?'ahead':'back');
+    const gap=Math.round(Math.abs(lead))+' m '+(lead>=0?'ahead':'back');
+    rank.lastChild.textContent=race.ghost?(race.ghost.finished?'Ghost finished':Math.abs(lead)<.5?'Even':gap):
+      race.solo?int(race.score)+' pts':race.time===0?'Starting grid':gap;
     myDot.style.left=fill.style.width=(100*race.dist/race.course.length)+'%';
     race.rivals.forEach((r,i)=>dots[i].style.left=100*r.dist/race.course.length+'%');
+    if(race.ghost)dots[0].style.left=100*race.ghost.dist/race.course.length+'%';
     clock.textContent=race.time?time(race.time):'0:00.00';
     const bonus=race.power,show=bonus&&race.time-bonus.start<1.5;
     const key=show?bonus.type:race.shield?'shield':'';
@@ -404,6 +435,7 @@
     let guide='';
     if(!touch)guide='<b>← →</b> Steer &nbsp; <b>Space</b> Flip &nbsp; <b>↑</b> Front &nbsp; <b>↓</b> Spin';
     if(race.time<2.75 && level===0)guide='Hold <b>'+(touch?'Flip':'Space')+'</b> on the snow ramp!';
+    if(race.ghost&&race.time<2.75)guide='Beat your <b>cyan ghost</b> to set a new best!';
     if(race.rail)guide='<b>Grind!</b> '+Math.round(race.dist-race.rail.d)+' m &nbsp; • &nbsp; Jump for a rail pop';
     if(race.rescue)guide='';
     if(tip!==guide){coach.innerHTML=guide;tip=guide}

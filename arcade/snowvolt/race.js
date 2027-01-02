@@ -104,6 +104,15 @@ const Snow = (() => {
     melon:['Melon',.65,[1,.045,.14]],stalefish:['Stalefish',.68,[-1,-.04,.14]],
     wildcat:['Wildcat',.66],lincoln:['Lincoln Loop',.69],shifty:['Shifty',.56],seven:['720 Spin',.63]
   };
+  // One letter per 120 Hz tick uses about 7 KB/minute. Replay the actual
+  // controls through the same physics to preserve tricks and board perks.
+  // Bump the version when controls, course geometry or physics change.
+  const replayVersion=1,actions=['','back','front','spin'];
+  function validReplay(ghost,time){
+    return ghost?.version===replayVersion&&Number.isInteger(ghost.rider)&&!!riders[ghost.rider]&&
+      Number.isInteger(ghost.board)&&!!boards[ghost.board]&&typeof ghost.keys==='string'&&
+      ghost.keys.length===Math.ceil(time*120)&&/^[a-l]+$/.test(ghost.keys);
+  }
   function readProgress(data) {
     const num=(n,max)=>Number.isInteger(n)?clamp(n,0,max):0;
     const wins=num(data?.wins,courses.length);
@@ -115,6 +124,10 @@ const Snow = (() => {
     });
     // Never pit a record from one course length against another.
     const best=records(data?.layout===3?data.best:null);
+    best.forEach((record,i)=>{
+      const ghost=data?.best?.[i]?.ghost;
+      if(record.time&&validReplay(ghost,record.time))record.ghost=ghost;
+    });
     const sprint=records(data?.layout===2?data.best:data?.sprint);
     const classic=records(data?.layout>=2?data.classic:data?.best);
     // A five-win legacy champion already owns the four former bonus riders.
@@ -132,7 +145,15 @@ const Snow = (() => {
     if(!race.finished || race.recorded || race.course.id>progress(save,race.story))return false;
     race.recorded=true;
     const i=race.course.id, b=save.best[i];
-    if(!b.time || race.time<b.time)b.time=race.time;
+    // Compare the two displayed clocks, but keep the exact crossing time on file.
+    race.previousBest=b.time;
+    race.bestDelta=b.time?(Math.round(race.time*100)-Math.round(b.time*100))/100:null;
+    if(!b.time || race.time<b.time || (race.time===b.time&&!b.ghost)){
+      b.time=race.time;
+      const ghost={version:replayVersion,rider:race.rider,board:race.board,keys:race.keys};
+      if(validReplay(ghost,b.time))b.ghost=ghost;
+      else delete b.ghost;
+    }
     b.style=Math.max(b.style,race.score);
     if(race.won && race.story && i===progress(save,true)){
       save.storyWins=i+1;
@@ -151,15 +172,22 @@ const Snow = (() => {
     });
   }
   function create(save,index,mode='story') {
-    const story=mode==='story',solo=mode==='solo',rider=story?0:save.rider;
+    const story=mode==='story',solo=mode==='solo'||mode==='ghost',rider=story?0:save.rider;
     if(!courses[index] || index>progress(save,story))throw Error('Course locked');
+    let ghost=null;
+    if(mode==='ghost'){
+      const record=save.best[index];
+      if(!validReplay(record.ghost,record.time))throw Error('No ghost for this course');
+      ghost=create({...save,rider:record.ghost.rider,board:record.ghost.board},index,'solo');
+      ghost.keys=record.ghost.keys;
+    }
     const grid=[[-.68,0],[.68,0],[-.87,6.6],[-.303,6.6],[.303,6.6],[.87,6.6],[-.64,16],[.02,16],[.64,16]];
     const rivals=solo?[]:lineup(rider,index).map((rider,slot)=>({
       rider,slot,x:grid[slot][0],dist:grid[slot][1],speed:19+(slot*7%9)*.85,
       air:null,rail:null,lean:0,boost:0,next:0
     }));
     return {
-      course:courses[index],solo,story,rider,board:save.board,rivals,
+      course:courses[index],solo,story,rider,board:save.board,rivals,ghost,keys:'',
       x:0,vx:0,speed:18,dist:0,time:0,
       boost:0,charge:0,streak:0,score:0,landed:0,grinds:0,falls:0,air:null,rail:null,
       crash:0,cool:0,squash:0,finished:false,events:[],lastAction:'',next:0,pending:null,fx:null,contact:null,
@@ -357,6 +385,16 @@ const Snow = (() => {
   }
   function step(s,dt,dir=0,action='') {
     if(s.finished)return;
+    const ghost=s.ghost;
+    if(ghost&&!ghost.finished&&s.keys.length<ghost.keys.length){
+      const input=ghost.keys.charCodeAt(s.keys.length)-97;
+      simulate(ghost,dt,input%3-1,actions[Math.floor(input/3)]);
+      ghost.events.length=0;
+    }
+    s.keys+=String.fromCharCode(97+actions.indexOf(action)*3+dir+1);
+    simulate(s,dt,dir,action);
+  }
+  function simulate(s,dt,dir,action){
     let pressed=action && s.lastAction!==action;
     s.lastAction=action;
     s.time+=dt;

@@ -580,8 +580,8 @@ function Mountain(canvas) {
     }
     c.restore();
   }
-  function tow(x,y,ht){
-    const {side,start}=s.rescue,age=s.time-start;
+  function tow(x,y,ht,r=s){
+    const {side,start}=r.rescue,age=r.time-start;
     if(motion.matches)return {x,y,ht,tumble:0};
     const t=age/Snow.rescueTime;
     const dive=clamp(t/.48,0,1),pull=clamp((t-.5)/.5,0,1);
@@ -694,6 +694,52 @@ function Mountain(canvas) {
       poly(col,-.18,-.016,.15,-.054,.43,-.033,.81,.021,.633,.101,.19,.06);
       oval(c,col,.82,.064,.098,.046);
       c.globalAlpha*=.9;oval(c,col,0,.003,.45,.02);
+    }
+    c.restore();
+  }
+  // The ghost has its own board, pose and clock. Render it behind the player
+  // on a separate layer so a shared line never obscures the live rider.
+  const ghostLayer=sheet(244,244);
+  function drawGhost(r){
+    const past=r.finished?s.time-r.time:0;
+    const p=point(r.dist+r.speed*past);
+    if(p.z< -4.6||p.z>135||past>=1)return;
+    let x=p.x+r.x*p.r,y=p.y-lift(r,p),ht=size()*p.f,tumble=0;
+    if(x< -ht||x>w+ht)return;
+    c.save();
+    c.globalAlpha=.56;
+    if(r.rescue)({x,y,ht,tumble}=tow(x,y,ht,r));
+    const dx=x-(w*.5+(s.x-follow)*radius),dy=y-(base-lift(s,{r:radius,f:1}));
+    const separation=Math.hypot(dx/size(),dy/size(),p.z/9);
+    const fade=clamp((p.z+4.6)*.55,0,1)*(1-past);
+    c.globalAlpha=fade*clamp(.32+separation*.48,.32,.79);
+    if(!r.rescue){
+      oval(c,'#0669ac99',x,p.y,ht*.48,ht*.065);
+      if(!r.air&&r.boost){
+        for(const k of [-1,1])poly('#0ff5ffb0',x+ht*.18*k,y,x+ht*.49*k,y+ht*.61,x+ht*.31*k,y);
+      }
+    }
+    const g=ghostLayer;
+    g.clearRect(0,0,244,244);
+    rivalModel(g,122,244*.78,244*209/360,r.rider,r.board,{t:r.time,lean:r.vx*.6,
+      air:r.air,rail:r.rail,tumble,crash:min(1,r.crash*3),squash:r.squash*4,
+      speed:r.speed,lip:takeoff(r),night:stage>=3&&stage!==7});
+    g.save();g.globalCompositeOperation='source-atop';
+    g.fillStyle='#00cfff95';g.fillRect(0,0,244,244);
+    g.fillStyle='#bdffff77';
+    for(let i=0;i<244;i+=6)g.fillRect(0,i,244,1);
+    g.restore();
+    const width=ht*360/209;
+    c.shadowColor='#00deff';c.shadowBlur=clamp(ht*.08,3,16);
+    c.drawImage(g.canvas,x-width*.5,y-width*.78,width,width);
+    if(separation>.43&&p.z<95&&!r.rescue){
+      const tag=clamp(ht*.14,10,min(18,w*.035));
+      c.shadowBlur=0;c.globalAlpha=fade;
+      c.translate(x,y-ht*1.1);c.scale(tag,tag);
+      poly('#071632',-2.64,-1.68,2.64,-1.68,2.64,.05,.5,.05,0,.56,-.5,.05,-2.64,.05);
+      poly('#26f5ff',-2.51,-1.56,2.51,-1.56,2.51,-.09,.44,-.09,0,.35,-.44,-.09,-2.51,-.09);
+      c.fillStyle='#071632';c.font='italic 900 1px Arial Black, sans-serif';c.textAlign='center';
+      c.fillText('GHOST',0,-.44);
     }
     c.restore();
   }
@@ -811,6 +857,7 @@ function Mountain(canvas) {
     }
     const labels=[];
     for(const r of [...s.rivals].sort((a,b)=>b.dist-a.dist))rival(r,labels);
+    if(s.ghost&&s.finishAge==null)drawGhost(s.ghost);
     let x=w*.5+(rescue?side*.087*w*(1-fall):(s.x-follow)*radius);
     let y=base-lift(s,{r:radius,f:1}),tumble=0;
     let ht=size()*(1+.105*jump-.045*dive+cut*1.025);
@@ -830,7 +877,7 @@ function Mountain(canvas) {
     if(!rescue)cast(x,s.air||s.rail?base:y,ht,s.air,s.vx);
     fx.before(s,w,h,x,y,ht);
     rider(c,x,y,ht,s.rider,s.board,{t:s.time,lean:s.vx*.6,air:s.air,rail:s.rail,tumble,cut,
-      celebrate:s.won||s.solo?clamp((cut-.58)*2.7,0,1):0,
+      celebrate:(s.ghost?s.bestDelta<0:s.won||s.solo)?clamp((cut-.58)*2.7,0,1):0,
       crash:min(1,s.crash*3),squash:s.squash*4,lip:takeoff(s),speed:s.speed,night:stage>=3&&stage!==7});
     if(grid>.63&&!s.air){
       const tag=clamp(ht*.15,10,18),top=y-ht*1.1;
