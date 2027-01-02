@@ -1,16 +1,21 @@
 function AudioDeck() {
   let ctx,muted=false,track='',paused=false,unlocked=false;
-  const sounds={};
-  for(const name of ['day','night','rush','rail','carve']){
-    const a=sounds[name]=new Audio('sound/'+name+'.mp3?v=3');
-    a.loop=name!=='rush';
-    a.preload='auto';
+  const sounds={},songs=new Map();
+  function clip(name){
+    const a=new Audio('sound/'+name+'.mp3?v=5');
+    a.preload='auto';a.loop=name!=='rush'&&name!=='win';
+    return a;
   }
+  for(const name of ['rush','rail','carve'])sounds[name]=clip(name);
+  function song(name){
+    if(!songs.has(name))songs.set(name,{a:clip(name),level:0,target:0});
+    return songs.get(name);
+  }
+  song('menu');song('win');
   function enable(){
-    unlocked=true;
     if(!ctx && window.AudioContext)ctx=new AudioContext();
     if(ctx?.state==='suspended')ctx.resume().catch(()=>{});
-    mix();
+    if(!unlocked){unlocked=true;mix()}
   }
   function play(a,vol,speed=1){
     if(!vol||!unlocked||muted||paused){if(!a.paused)a.pause();return}
@@ -18,11 +23,53 @@ function AudioDeck() {
     if(Math.abs(a.playbackRate-speed)>.04)a.playbackRate=speed;
     if(a.paused)a.play().catch(()=>{});
   }
-  function mix(){
-    for(const [name,a] of Object.entries(sounds)){
-      if(name===track)play(a,.66);
-      else if(muted||paused||name==='day'||name==='night'||!track)a.pause();
+  // Use gain nodes on mobile browsers that ignore element volume.
+  // Local file playback stays on the element to avoid cross-origin silence.
+  function fade(entry,target,ms){
+    const {a}=entry;
+    if(!entry.gain&&ctx&&location.protocol!=='file:'){
+      const gain=ctx.createGain();
+      ctx.createMediaElementSource(a).connect(gain).connect(ctx.destination);
+      entry.gain=gain.gain;
     }
+    const set=v=>{
+      entry.level=v;
+      if(entry.gain)entry.gain.value=v;
+      else a.volume=v;
+    };
+    clearInterval(entry.timer);
+    entry.target=target;
+    const from=entry.level,start=performance.now();
+    set(from);
+    if(target&&a.paused)a.play().catch(()=>{});
+    const tick=()=>{
+      const f=ms?Math.min(1,(performance.now()-start)/ms):1;
+      set(from+(target-from)*f);
+      if(f===1){
+        clearInterval(entry.timer);
+        if(!target)a.pause();
+      }
+    };
+    if(ms)entry.timer=setInterval(tick,20);
+    tick();
+  }
+  function mix(ms=320){
+    const audible=unlocked&&!muted&&!paused;
+    if(!audible)for(const a of Object.values(sounds))a.pause();
+    for(const [key,entry] of songs){
+      const target=key===track&&audible?(key==='menu'?.49:key==='win'?.7:.66):0;
+      if(target!==entry.target||(!audible&&!entry.a.paused))
+        fade(entry,target,audible?(target&&key==='win'?45:ms):0);
+    }
+  }
+  function music(key,ms=430,restart=false){
+    if(track===key&&!restart)return;
+    track=key;
+    if(key){
+      const entry=song(key);
+      if(key!=='menu')entry.a.currentTime=0;
+    }
+    mix(ms);
   }
   function chirp(hz,to,duration,volume=.07,type='sine',delay=0){
     if(!ctx||muted||paused)return;
@@ -53,7 +100,6 @@ function AudioDeck() {
       case 'return':chirp(182,29,.28,.25);break;
       case 'bump':chirp(1020,84,.11,.10,'triangle');chirp(160,49,.165,.17);break;
       case 'crash':chirp(173,31,.61,.118,'sawtooth');chirp(264,32,.38,.19);chirp(840,85,.18,.05,'triangle',.07);break;
-      case 'win':chirp(265,1580,.6,.12,'triangle');chirp(1240,1240,.9,.08,'sine',.27);break;
       case 'rail':sounds.rail.currentTime=0;break;
       default:chirp(555,860,.108,.081);
     }
@@ -63,11 +109,11 @@ function AudioDeck() {
       sounds.rail.pause();sounds.carve.pause();
       sounds.rush.currentTime=0;play(sounds.rush,.67);
       chirp(169,27,.74,.29);
-      if(hero)effect('win');
+      music(hero?'win':'',hero?760:1850);
     },
     setMuted(v){muted=v;mix()},
     pause(v){paused=v;mix()},
-    music(key){track=key;mix()},
+    music,
     update(s){
       play(sounds.carve,!s.air&&!s.rail&&!s.rescue?.33+.18*Math.abs(s.vx)+s.speed*.002:0,.82+s.speed/93);
       play(sounds.rail,s.rail?.49:0);

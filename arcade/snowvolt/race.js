@@ -20,34 +20,44 @@ const Snow = (() => {
     ['Riptide','Wider rail catch and double grind boost.','#00fdd6'],
     ['Afterburn','Higher top speed and faster acceleration.','#ff8000'],
     ['Moonshot','Rotate 25% faster. Squeeze in extra tricks.','#b189ff'],
-    ['Blackout','Stronger boost with every clean landing in a streak.','#ff2341']
+    ['Blackout','Stronger boost with every clean landing in a streak.','#ff2341'],
+    ['Polaris','Pull pickups in from twice as far away.','#23efd3'],
+    ['Ignition','Double the boost time from orange pads.','#ff6625'],
+    ['Zephyr','Launch with 20% more airtime on ramps.','#89dafa'],
+    ['Firefly','Start with a shield. Recover faster after a wipeout.','#ffae31'],
+    ['Supernova','Faster cruising and bigger boosts on every trick.','#cf79ff']
   ];
   // Lateral positions are fractions of the new half-width. The wider piste
   // fits three separate lines through a section, even at a banked turn.
   const width=1.42, cruise=42;
   const color=id=>id===0||id>5?riders[id][1]:boards[id][2];
-  const riderLimit=wins=>wins===courses.length?riders.length-1:wins;
+  const riderLimit=save=>save.legacyChamp?riders.length-1:Math.min(save.wins,riders.length-1);
   const airtime={snow:1.22,rail:1.96,ramp:3.08};
   const reach={ramp:.265,pad:.223,rail:.202,barrier:.166};
   const courses = [
-    // R ramp, G grind rail, B boost pad. Digits are lines from left (0) to right (4).
+    // R ramp, G grind rail, B boost pad, M mega ramp, L long rail. Digits are lines from left (0) to right (4).
     ['Bluebird Peak','summit',40.5,'R2 G1 R3 B2 G3 R1 R2 G3 B1 R2 G1 B3 R2 R0 G2 R4 B2 R1 G3 R2'],
     ['Petal Pass','sakura',44.4,'G2 R3 B1 R0 G2 R4 G3 R1 B3 R2 G1 R3 G4 R2 B0 G2 R4 R1 G3 B2 R3 G1 R2'],
     ['Glacier Bay','harbor',46.5,'R1 G3 G2 R0 B2 G4 R3 G1 R2 G4 B1 R0 G2 R3 B4 G2 R0 G1 B3 R4 R2 G0 R3 G2 R1'],
     ['Neon Heights','city',48.4,'B3 R1 G0 R2 R4 G2 B0 R2 G3 R1 G0 R3 B4 G2 R1 G3 R2 B0 R3 G4 R2 G1 B2 R4 G3 R0 R2'],
-    ['Eclipse Ridge','eclipse',50.3,'R2 G4 R1 G0 B2 R4 G2 R0 R3 G1 B3 R1 G2 R4 G3 B1 R2 B4 G1 R0 G3 R2 G4 B2 R0 G1 R3 R1 G4 R2']
+    ['Eclipse Ridge','eclipse',50.3,'R2 G4 R1 G0 B2 R4 G2 R0 R3 G1 B3 R1 G2 R4 G3 B1 R2 B4 G1 R0 G3 R2 G4 B2 R0 G1 R3 R1 G4 R2'],
+    ['Aurora Run','aurora',50.6,'B2 B1 R0 G2 R4 B3 B2 M1 G2 R3 B4 B3 R2 G0 R1 B2 B3 R4 G2 R0 B1 B2 M3 G1 R0 B2 B3 R4 L2 R1 B2 R2'],
+    ['Cinder Rift','caldera',51,'M2 G1 B2 R3 G4 R2 M0 B2 G3 R4 B2 M1 G2 R3 B4 M2 G0 R1 B3 R4 G2 M0 R2 B3 G4 R2 M1 B2 R3 G4 M2'],
+    ['Skyport','skyport',51.4,'L2 R3 B2 L0 R1 G2 M3 L4 G2 B1 R0 L2 M4 B2 G1 L0 R2 G3 L4 B2 M1 G2 R4 L3 R1 B0 L2 R3 G4 M2 L1 R2'],
+    ['Lantern Vale','lantern',51.9,'R1 G2 R3 B4 R3 G2 R1 B0 M2 R4 L3 B2 R0 G1 B2 R4 G3 R2 L0 M1 G3 R4 B2 R0 G1 R2 M4 B3 G2 R1 G0 B1 R2'],
+    ['Starfall Crown','starfall',52.6,'M2 L0 B2 M4 R3 G2 B1 R0 L2 M3 B4 G2 R1 M0 L2 B3 R4 G2 M1 B0 R2 L4 R3 B2 M0 G1 R2 B4 L3 M2 G0 R1 B2 M4 L2 M2']
   ].map(([name,art,pace,route],id)=>{
     const sections=[],cliffs=[],pickups=[];
     let d=118;
     const gates=route.split(' ');
     gates.forEach(([code,line],i)=>{
       const x=(+line-2)*.365;
-      const type={R:'ramp',G:'rail',B:'pad'}[code];
+      const type={R:'ramp',M:'ramp',G:'rail',L:'rail',B:'pad'}[code];
       const sign=Math.sign(x)||(i%2?1:-1);
-      const alternate=code==='R' ? (i%2?'rail':'ramp') : (code==='G'?'pad':'rail');
+      const alternate=type==='ramp' ? (i%2?'rail':'ramp') : (type==='rail'?'pad':'rail');
       const outside=-sign*.724;
       const third=x===0?sign*.72:Math.abs(x)>.5?.04*sign:-.156*sign;
-      const section=[{d,x,type,span:type==='rail'?54+id:0},
+      const section=[{d,x,type,mega:code==='M',span:code==='L'?112:type==='rail'?54+id:0},
         {d,x:outside,type:alternate,span:alternate==='rail'?49:0}];
       if(i<2 && id===0 || (i+id)%4===0) {
         section.push({d,x:third,type:'pad',span:0});
@@ -56,12 +66,12 @@ const Snow = (() => {
       }
       sections.push(section);
       // Leave room to land a boosted jump and set up for the next feature.
-      const gap=code==='R'?249-id*3:code==='G'?169-id*2:138-id*2;
+      const gap=code==='M'?312:code==='L'?224:code==='R'?249-Math.min(id,4)*3:code==='G'?169-id*2:138-id*2;
       // Insert the cutaways between gates. At least 74% of the half-width on
       // the exposed side is always safe, including the outermost racing line.
       if((i%4===2&&i<gates.length-1)||i===gates.length-2){
         const side=(cliffs.length+id)%2?-1:1;
-        cliffs.push({side,start:d+(code==='G'?63:28),end:d+gap-24});
+        cliffs.push({side,start:d+(type==='rail'?section[0].span+8:28),end:d+gap-24});
       }
       if(i%2===0){
         const type=pickups.length%2?'shield':'pulse';
@@ -69,7 +79,8 @@ const Snow = (() => {
       }
       d+=gap;
     });
-    return {id,name,art,pace,sections,cliffs,pickups,items:sections.flat(),length:d+54,route:sections.map(row=>row[0])};
+    const music=id===0?'day':id===3?'night':art;
+    return {id,name,art,music,pace,sections,cliffs,pickups,items:sections.flat(),length:d+54,route:sections.map(row=>row[0])};
   });
   function edge(cliff,d){
     return 1.02-.245*clamp(Math.min(d-cliff.start,cliff.end-d)/17,0,1);
@@ -104,7 +115,10 @@ const Snow = (() => {
     const best=records(data?.layout===3?data.best:null);
     const sprint=records(data?.layout===2?data.best:data?.sprint);
     const classic=records(data?.layout>=2?data.classic:data?.best);
-    return {layout:3,wins,best,sprint,classic,rider:num(data?.rider,riderLimit(wins)),board:num(data?.board,wins),muted:!!data?.muted};
+    // A five-win legacy champion already owns the four former bonus riders.
+    const legacyChamp=wins>=5&&(data?.legacyChamp===true||(data?.layout===3&&!data?.storyVersion&&wins===5));
+    return {layout:3,storyVersion:1,wins,legacyChamp,best,sprint,classic,
+      rider:num(data?.rider,riderLimit({wins,legacyChamp})),board:num(data?.board,wins),muted:!!data?.muted};
   }
   function complete(save,race) {
     if(!race.finished || race.recorded || race.course.id>save.wins)return false;
@@ -112,11 +126,12 @@ const Snow = (() => {
     const i=race.course.id, b=save.best[i];
     if(!b.time || race.time<b.time)b.time=race.time;
     b.style=Math.max(b.style,race.score);
-    if(race.won && !race.solo && i===save.wins){save.wins++;return true}
+    if(race.won && race.story && i===save.wins){save.wins++;return true}
     return false;
   }
   function lineup(player,index){
-    return riders.map((_,i)=>(i+index+1)%riders.length).filter(id=>id!==player);
+    const lead=index===courses.length-1?5:index+1;
+    return riders.map((_,i)=>(i+lead)%riders.length).filter(id=>id!==player);
   }
   function order(s){
     return [s,...s.rivals].sort((a,b)=>{
@@ -124,19 +139,20 @@ const Snow = (() => {
       return b.dist-a.dist;
     });
   }
-  function create(save,index,solo=false) {
+  function create(save,index,mode='story') {
+    const story=mode==='story',solo=mode==='solo',rider=story?0:save.rider;
     if(!courses[index] || index>save.wins)throw Error('Course locked');
     const grid=[[-.68,0],[.68,0],[-.87,6.6],[-.303,6.6],[.303,6.6],[.87,6.6],[-.64,16],[.02,16],[.64,16]];
-    const rivals=solo?[]:lineup(save.rider,index).map((rider,slot)=>({
+    const rivals=solo?[]:lineup(rider,index).map((rider,slot)=>({
       rider,slot,x:grid[slot][0],dist:grid[slot][1],speed:19+(slot*7%9)*.85,
-      air:null,rail:null,lean:0,boost:0,next:0,stun:0
+      air:null,rail:null,lean:0,boost:0,next:0
     }));
     return {
-      course:courses[index],solo,rider:save.rider,board:save.board,rivals,
+      course:courses[index],solo,story,rider,board:save.board,rivals,
       x:0,vx:0,speed:18,dist:0,time:0,
       boost:0,charge:0,streak:0,score:0,landed:0,grinds:0,falls:0,air:null,rail:null,
       crash:0,cool:0,squash:0,finished:false,events:[],lastAction:'',next:0,pending:null,fx:null,contact:null,
-      cursors:{},pickup:0,shield:false,power:null,rescue:null,drops:0,invincible:0
+      cursors:{},pickup:0,shield:save.board===9,power:null,rescue:null,drops:0,invincible:0
     };
   }
   function event(s,type,text='',sub='',power=1){
@@ -158,14 +174,8 @@ const Snow = (() => {
       s.shield=true;
       power(s,'shield','Shield armed');
     }else{
-      let hits=0;
-      for(const r of s.rivals){
-        if(!r.finishTime&&Math.abs(r.dist-s.dist)<56){
-          r.stun=1.36;r.speed*=.58;r.boost=0;hits++;
-        }
-      }
       boost(s,2.4,Math.max(18,s.charge/1.25));
-      power(s,'pulse',hits?'Pulse • '+hits+' slowed':'Pulse boost');
+      power(s,'pulse','Pulse boost');
     }
   }
   function guard(s){
@@ -204,15 +214,16 @@ const Snow = (() => {
   }
   function crash(s,reason) {
     if(guard(s))return;
-    s.crash=s.board===0?.54:.84;
+    s.crash=s.board===0||s.board===9?.54:.84;
     s.streak=s.charge=s.boost=0;
     s.falls++;
     s.speed=13;
     s.rail=null;
     event(s,'crash','Wipeout!',reason);
   }
-  function jump(s,source) {
-    s.air={t:0,duration:airtime[source],source,
+  function jump(s,source,mega=false) {
+    const duration=source==='ramp'?(mega?4.14:airtime.ramp)*(s.board===8?1.2:1):airtime[source];
+    s.air={t:0,duration,source,mega,
       trick:null,delay:0,moves:[]};
     s.rail=null;
     event(s,'jump');
@@ -243,7 +254,7 @@ const Snow = (() => {
     s.score+=points;
     const label=n>1?n+'× Combo':tricks[moves[0]][0];
     const highlight=moves.findLast(k=>tricks[k][2])||moves.at(-1);
-    boost(s,source==='snow'?.58:1.1+n*.53+.24*(mix-1),source==='snow'?6:9+n*2.7+mix);
+    boost(s,source==='snow'?.58:1.1+n*.53+.24*(mix-1),source==='snow'?6:(s.board===10?13:9)+n*2.7+mix);
     event(s,'boost',label,(n>1?tricks[highlight][0]+'  •  ':'')+'+'+points+'  •  '+s.streak+' streak',n);
   }
   function moveFor(action,dir){
@@ -287,16 +298,13 @@ const Snow = (() => {
     if(r.rail)goal=r.rail.x;
     else if(!feature||feature.d-dist>30){
       goal+=.078*Math.sin(dist*.054+slot*4);
-      for(const other of s.rivals){
-        if(other===r||Math.abs(other.dist-dist)>6||Math.abs(other.x-r.x)>.21)continue;
-        goal+=.17*Math.sign(r.x-other.x);
-      }
+      goal+=.037*(Math.floor(slot/3)-1);
     }
     const cut=course.cliffs.find(c=>dist+16>c.start&&dist<c.end);
     if(cut&&cut.side*goal>.7)goal=cut.side*.68;
     r.lean=clamp((goal-r.x)*4.6,-1,1);
     r.x=clamp(r.x+dt*r.lean*(r.air?.56:1.12),-.91,.91);
-    r.boost=Math.max(0,r.boost-dt);r.stun=Math.max(0,r.stun-dt);
+    r.boost=Math.max(0,r.boost-dt);
     if(r.air){
       const a=r.air;
       a.t+=dt;
@@ -305,19 +313,17 @@ const Snow = (() => {
     }
     if(r.rail && dist>=r.rail.d+r.rail.span){r.rail=null;r.boost=1.3}
     const surge=3.1*Math.sin(time*1.39+slot*2.4)+2.2*Math.sin(time*.64+slot);
-    // Chase bursts keep the pack close early on. Fade them out before the
-    // finishing stretch so a breakaway or a last-minute comeback can stick.
-    const pack=clamp((.82-dist/course.length)*7,0,1);
-    const chase=clamp((s.dist-dist)*.53,-5,17-slot*.56);
-    const target=r.stun?24:course.pace-slot*.59+surge+(r.boost?11:r.rail?4:0)+pack*(chase+3.4-slot*.44);
+    // Independent lines and clocks. No collision response, drafting or
+    // catch-up tied to any other rider, even on a shared rail.
+    const target=course.pace-slot*.43+surge+(r.boost?11:r.rail?4:0);
     r.speed+=(target-r.speed)*dt*2.75;
     r.dist+=r.speed*dt;
     if(feature&&r.dist>=feature.d){
       r.next++;
       if(!r.air&&Math.abs(feature.x-r.x)<reach[feature.type]){
         if(feature.type==='ramp'){
-          const duration=airtime.ramp-.12*(slot%3);
-          r.air={t:0,duration,source:'ramp',trick:{t:0,len:duration/(3-slot%2),
+          const duration=(feature.mega?4.14:airtime.ramp)-.12*(slot%3);
+          r.air={t:0,duration,mega:feature.mega,source:'ramp',trick:{t:0,len:duration/(3-slot%2),
             key:['cork','rodeo','front','indy','wildcat','shifty','misty','seven','method'][slot],dir:slot===1?-1:1}};
         }else if(feature.type==='rail')r.rail=feature;
         else if(feature.type==='pad')r.boost=1.17;
@@ -329,26 +335,13 @@ const Snow = (() => {
       r.dist=course.length;
     }
   }
-  function contact(s,dt,previousX){
+  function wallContact(s,previousX){
     if(s.rail||s.air||s.crash||s.rescue)return;
-    const touch=side=>{
-      if(s.contact&&s.time-s.contact.start<.8)return;
-      s.contact={side,start:s.time};
-      event(s,'bump');
-    };
     if(Math.abs(previousX)<.95 && Math.abs(s.x)>=.95 && Math.abs(s.vx)>.8){
-      touch(Math.sign(s.x));
       s.vx=0;
-    }
-    for(const r of s.rivals){
-      if(r.air||r.rail||r.finishTime||Math.abs(s.dist-r.dist)>1.65)continue;
-      const dx=r.x-s.x;
-      if(Math.abs(dx)>=.136)continue;
-      const side=Math.sign(dx)||1;
-      // A brush with another board makes sparks, without breaking the
-      // player's combo or forcing them off the upcoming jump.
-      r.x=clamp(r.x+side*Math.min(dt*2,.136-Math.abs(dx)),-.95,.95);
-      touch(side);
+      if(s.contact&&s.time-s.contact.start<.8)return;
+      s.contact={side:Math.sign(s.x),start:s.time};
+      event(s,'bump');
     }
   }
   function step(s,dt,dir=0,action='') {
@@ -359,7 +352,7 @@ const Snow = (() => {
     for(const r of s.rivals)updateRival(s,r,dt);
     for(const k of ['crash','boost','cool','squash','invincible'])s[k]=Math.max(0,s[k]-dt);
     if(s.rescue){recover(s,dt);return}
-    const target=(s.board===3?45:cruise)+(s.boost?s.charge:0);
+    const target=(s.board===10?46:s.board===3?45:cruise)+(s.boost?s.charge:0);
     s.speed+=((s.crash?14:target)-s.speed)*dt*(s.boost?3.8:s.speed>target?1.15:s.board===3?3:2.2);
     s.vx+=((s.crash||s.rail?0:dir*(s.air?.96:1.38))-s.vx)*dt*11;
     const previousX=s.x;
@@ -368,7 +361,7 @@ const Snow = (() => {
     s.dist+=travel;
     while(s.pickup<s.course.pickups.length&&s.dist>=s.course.pickups[s.pickup].d){
       const it=s.course.pickups[s.pickup++];
-      if(it.d>=s.dist-travel&&!s.crash&&Math.abs(it.x-s.x)<.225)collect(s,it);
+      if(it.d>=s.dist-travel&&!s.crash&&Math.abs(it.x-s.x)<(s.board===6?.45:.225))collect(s,it);
     }
     if(!s.crash){
       if(s.rail){
@@ -382,12 +375,12 @@ const Snow = (() => {
         switch(it.type){
           case 'ramp':
             if(gap<reach.ramp){
-              jump(s,'ramp');
+              jump(s,'ramp',it.mega);
               if(s.pending?.ramp===it){action=action||s.pending.key;pressed=true}
             }
             if(s.pending?.ramp===it)s.pending=null;
             break;
-          case 'pad': if(gap<reach.pad){boost(s,1.55,12);event(s,'boost','Turbo!','Speed pad')}break;
+          case 'pad': if(gap<reach.pad){boost(s,s.board===7?3.1:1.55,12);event(s,'boost','Turbo!','Speed pad')}break;
           case 'rail':
             if(gap<(s.board===2?.35:reach.rail)){s.rail=it;event(s,'rail')}break;
           case 'barrier': if(gap<reach.barrier)crash(s,'Jump or steer around barriers');break;
@@ -406,7 +399,7 @@ const Snow = (() => {
       const cut=s.course.cliffs.find(c=>s.dist>=c.start&&s.dist<=c.end);
       if(cut&&s.x*cut.side>edge(cut,s.dist))plunge(s,cut.side);
     }
-    contact(s,dt,previousX);
+    wallContact(s,previousX);
     if(s.dist>=s.course.length){
       s.time-=dt*(s.dist-s.course.length)/travel;
       s.finished=true;
@@ -433,7 +426,7 @@ const Snow = (() => {
         }
       }
       return {...r,dist:r.dist+r.speed*seconds,time:s.time+t,air,rail:null,
-        speed:r.speed*(1-cut),boost:0,finishTime:null,stun:0};
+        speed:r.speed*(1-cut),boost:0,finishTime:null};
     }
     return {...glide(s),finishAge:t,glideTime:s.time+seconds,cut,fx:null,power:null,shield:false,contact:null,
       crash:0,vx:Math.sin(slide*Math.PI),squash:0,x:s.x*(1-cut),

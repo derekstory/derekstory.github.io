@@ -11,7 +11,12 @@ function Mountain(canvas) {
     ['#fff2e3','#f4dae2','#b694bd','#4e345c','#e63952','#ffde80'],
     ['#fcffff','#caf0f9','#6cacc5','#143757','#0086ad','#95ffef'],
     ['#d9e4ff','#a6afe9','#5c63a5','#242348','#9135bb','#74ffff'],
-    ['#ffdecd','#e0b6d0','#975f92','#331d42','#bf183e','#ffbc42']
+    ['#ffdecd','#e0b6d0','#975f92','#331d42','#bf183e','#ffbc42'],
+    ['#e3fff8','#9ce1f4','#5392bb','#0c244e','#0263ab','#5bffcf'],
+    ['#fff1df','#ecbfbd','#b27288','#321c36','#c03724','#ffbd49'],
+    ['#fffffa','#ffe9d5','#91b5dc','#343c63','#167aad','#ffda6b'],
+    ['#ffe7ce','#c1bce5','#7a6fae','#251f49','#db223c','#ffbd63'],
+    ['#fff9ff','#b8c4ff','#797ad5','#201341','#9332da','#68fcff']
   ];
   let w,h,base,H,radius,follow,ground,stage,pal,s,grid,particles=[],last;
   let eye,origin,heading,altitude,scaleY,grade,texture,sprites,shadow,marks;
@@ -79,8 +84,8 @@ function Mountain(canvas) {
       const g=sheet(W,L);
       g.drawImage(alpine,x,y,W,L,0,0,W,L);
       g.globalCompositeOperation='source-atop';
-      g.fillStyle=pal[3];g.globalAlpha=[.025,.12,.05,.42,.29][stage];g.fillRect(0,0,W,L);
-      g.fillStyle=pal[4];g.globalAlpha=[.018,.13,.07,.17,.18][stage];g.fillRect(0,0,W,L);
+      g.fillStyle=pal[3];g.globalAlpha=[.025,.12,.05,.42,.29,.31,.41,.06,.38,.35][stage];g.fillRect(0,0,W,L);
+      g.fillStyle=pal[4];g.globalAlpha=[.018,.13,.07,.17,.18,.12,.22,.045,.16,.17][stage];g.fillRect(0,0,W,L);
       out.push(g.canvas);
     }
     const g=sheet(155,312);
@@ -163,9 +168,10 @@ function Mountain(canvas) {
   function sky(){
     c.fillStyle=pal[2];c.fillRect(-w*.2,-h*.2,w*1.4,h*1.4);
     const bg=art[stage];
-    const end=h*(.492-.32*grade+.023*grid)-altitude*.29;
+    const end=h*(stage>=5?.505-.15*grade+.02*grid:.492-.32*grade+.023*grid)-altitude*.29;
     if(bg.naturalWidth){
-      const bw=max(w*1.24,h*1.81),bh=stage?max(h*.63,bw*bg.naturalHeight/bg.naturalWidth):.61*h;
+      const bw=stage>=5?max(w*1.12,h*1.4):max(w*1.24,h*1.81);
+      const bh=stage>=5?h*.54:stage?max(h*.63,bw*bg.naturalHeight/bg.naturalWidth):.61*h;
       const px=(w-bw)*.5-sin(s.dist*.021+stage)*min(.083*w,(bw-w)*.37)-follow*w*.021;
       // Valley floor below the vanishing point. Crop the high sky as the camera dives.
       c.drawImage(bg,px,end-bh,bw,bh);
@@ -230,7 +236,7 @@ function Mountain(canvas) {
       draw(seed%3,out,hill.y+.06*a.r,height*.71,.79);
     }
     if(u>.32 && j%2===0){
-      const kind=stage>0 && v>.65?[0,7,8,6,5][stage]:seed%3;
+      const kind=stage>0 && v>.65?[0,7,8,6,5,8,4,6,5,8][stage]:seed%3;
       draw(kind,hill.l+k*a.r*v*.32,hill.y+.083*a.r,height*(kind===6?1.67:.85));
     }
     if(v>.735&&u>.33){
@@ -242,7 +248,7 @@ function Mountain(canvas) {
   function pole(a,k,j){
     const x=a.x+k*a.r*.99,y=a.y,r=a.r;
     if(x<-.28*w||x>w*1.28)return;
-    const accent=stage===3?pal[5]:j%24?'#fc512c':'#1883d9';
+    const accent=stage===3||stage>=5?pal[5]:j%24?'#fc512c':'#1883d9';
     const top=y-r*(j%24?.172:.364);
     line('#192742',r*.008,x,y,x,top);
     line(accent,r*.007,x,y-r*.042,x,top);
@@ -289,6 +295,75 @@ function Mountain(canvas) {
       last={x,y:p.y,z:p.z};
     }
   }
+  // Repeated landmarks are anchored in world space. Pass through the
+  // lights at full speed without occupying a lane or hiding a landing.
+  function festival(p,j){
+    const spacing=[11,9,25,18,12][stage-5];
+    if(j%spacing)return;
+    const n=j/spacing,t=motion.matches?0:s.time,glow=pal[5];
+    c.save();c.translate(p.x,p.y);c.scale(p.r,p.r);
+    c.globalAlpha=clamp((141-p.z)/38,0,1);
+    if(stage===5||stage===9){
+      // Arches of polar light and segmented orbital rings.
+      if(n%11>5){c.restore();return}
+      c.translate(0,-.08);
+      const cosmic=stage===9;
+      if(cosmic)c.rotate(.13*sin(n*.61));
+      for(const [color,width] of [[pal[3],.089],[glow+'59',.132],[n%2?glow:'#e5fcff',.033],[white,.008]]){
+        c.lineWidth=width;c.strokeStyle=color;
+        c.beginPath();c.ellipse(0,0,1.116,cosmic?1.21:.97,0,PI,2*PI);c.stroke();
+      }
+      if(cosmic){
+        for(let i=0;i<10;i++){
+          const a=PI+(i*.1+(t*.095)%.1)*PI;
+          oval(c,i%2?'#f991ff':white,cos(a)*1.116,sin(a)*1.21,.037,.037);
+        }
+      }
+    }else if(stage===6){
+      for(const k of [-1,1]){
+        c.save();c.scale(k,1);c.translate(1.29+.21*rng(j*k),0);
+        const v=.43+.94*rng(n+22*k);
+        poly('#28172c',-.27,0,-.11,-v*.76,.14,-v,.26,-.25,.37,0);
+        poly('#613443',-.27,0,-.11,-v*.76,.14,-v,-.02,0);
+        poly('#ff4422',-.19,0,.08,-.64*v,.007,-.51*v,.1,-.89*v,-.05,-.49*v,-.001,-.55*v);
+        poly('#ffdd82',-.16,0,.02,-.53*v,-.085,-.28*v);
+        for(let i=0;i<7;i++){
+          const life=(t*.7+rng(i+j))%1,x=rng(i*n+k)*.45-.33;
+          line(i%2?glow:'#ff593b',.014,x,-v-life,x+.015,-v-life+.054);
+        }
+        c.restore();
+      }
+    }else if(stage===7){
+      const k=n%2?-1:1;
+      c.translate(k*1.34,-1.12);
+      poly('#223155',-.1,1.13,-.04,0,.04,0,.12,1.13);
+      poly('#fff5cc',-.06,1.1,-.03,0,.013,0,.044,1.1);
+      c.rotate(n+t*.98);
+      for(let i=0;i<3;i++){
+        c.rotate(PI*2/3);
+        poly('#415888',-.05,0,-.1,-.32,-.025,-.94,.04,-.85,.066,-.12);
+        poly('#fffbeb',-.04,-.08,-.077,-.31,-.023,-.92,.028,-.87,.04,-.13);
+        poly('#f68d2f',-.039,-.74,-.029,-.85,.028,-.82,.03,-.71);
+      }
+      oval(c,'#183065',0,0,.102,.102);oval(c,glow,0,0,.074,.074);
+    }else{
+      for(const k of [-1,1]){
+        line('#311d38',.096,k*1.078,0,k*1.078,-1.18);
+        line('#d62e20',.064,k*1.078,0,k*1.078,-1.18);
+      }
+      poly('#2a1833',-1.34,-1.32,0,-1.21,1.34,-1.32,1.25,-1.18,0,-1.11,-1.25,-1.18);
+      line('#e13321',.055,-1.21,-1.034,1.21,-1.034);
+      for(let i=-4;i<=4;i++){
+        const x=i*.222,y=-.82-.057*cos(i+t*1.42);
+        line('#381635',.011,x,-1.03,x,y);
+        oval(c,'#ff902e3b',x,y,.123,.144);
+        oval(c,'#f24623',x,y,.061,.083);
+        oval(c,'#ffd371',x,y,.048,.067);
+        line('#fff9c4',.014,x-.024,y-.032,x-.024,y+.019);
+      }
+    }
+    c.restore();
+  }
   function course() {
     if(!sprites&&alpine.naturalWidth)sprites=scenery();
     sky();
@@ -309,6 +384,7 @@ function Mountain(canvas) {
     trail(s,0);s.rivals.forEach((r,i)=>trail(r,i+1));
     const cuts=s.course.cliffs.filter(v=>v.end>s.dist-7&&v.start<s.dist+155);
     for(const [p,j] of rows){
+      if(stage>=5&&p.z>0&&p.z<141)festival(p,j);
       for(const k of [-1,1]){
         if(cuts.some(c=>k===c.side&&j*2>=c.start&&j*2<=c.end))continue;
         trees(p,j,k);
@@ -328,12 +404,12 @@ function Mountain(canvas) {
     const top=point(it.d),z=top.z,fade=c.globalAlpha;
     const section=u=>{
       const p=point(it.d-(1-u)*runup),r=p.r;
-      return {...p,x:p.x+r*it.x,y:p.y-lipHeight*r*profile(u),floor:p.y,r:r*(.224+.045*(1-u))};
+      return {...p,x:p.x+r*it.x,y:p.y-lipHeight*(it.mega?1.28:1)*r*profile(u),floor:p.y,r:r*(.224+.045*(1-u))};
     };
     const near=max(0,1-(z+6)/runup);
     const a=section(1),b=section(near);
     poly(pal[3]+'56',a.x-a.r,a.floor,a.x+a.r*1.41,a.floor-.024*top.r,b.x+b.r*1.17,b.floor,b.x-b.r,b.floor);
-    const dye=stage===3?'#74faff':'#056ccd';
+    const dye=it.mega?'#fa9800':stage===3?'#74faff':'#056ccd';
     const fill=wash(a.y,b.y,pal[0],pal[1],pal[1]+'11');
     // Sloped berms taper into the surrounding snow at the foot.
     for(const k of [-1,1]){
@@ -595,17 +671,21 @@ function Mountain(canvas) {
     if(r.air){
       const t=r.air.t/r.air.duration;
       const ramp=r.air.source==='ramp',rail=r.air.source==='rail';
-      const peak=ramp?.325:rail?.249:.226;
-      return (ramp?lipHeight*p.r:rail?.117*p.r:0)*(1-t)+4*t*(1-t)*h*peak*p.f;
+      const peak=r.air.mega?.395:ramp?.325:rail?.249:.226;
+      return (ramp?lipHeight*(r.air.mega?1.28:1)*p.r:rail?.117*p.r:0)*(1-t)+4*t*(1-t)*h*peak*p.f;
     }
-    return r.rail?.117*p.r:profile(takeoff(r))*p.r*lipHeight;
+    if(r.rail)return .117*p.r;
+    const u=takeoff(r);
+    if(!u)return 0;
+    const mega=s.course.items.some(i=>i.mega&&i.d>r.dist&&i.d-r.dist<runup&&abs(r.x-i.x)<Snow.reach.ramp);
+    return profile(u)*p.r*lipHeight*(mega?1.28:1);
   }
   function size(){
     return min(h*(w<h?.204:.308),w*.379)*(1-grid*.384);
   }
   function cast(x,y,r,air,lean){
     c.save();c.translate(x,y);c.scale(r,r);
-    c.globalAlpha=air?.18:.29;
+    c.globalAlpha*=air?.18:.29;
     const col=pal[3];
     c.rotate(-.32+lean*.065);
     oval(c,col,0,0,.48,.064);
@@ -613,7 +693,7 @@ function Mountain(canvas) {
       // Long shadows lie across the fall line while the boards carve into the snow.
       poly(col,-.18,-.016,.15,-.054,.43,-.033,.81,.021,.633,.101,.19,.06);
       oval(c,col,.82,.064,.098,.046);
-      c.globalAlpha=.26;oval(c,col,0,.003,.45,.02);
+      c.globalAlpha*=.9;oval(c,col,0,.003,.45,.02);
     }
     c.restore();
   }
@@ -627,8 +707,22 @@ function Mountain(canvas) {
     const x=p.x+r.x*p.r,y=p.y,hgt=size()*p.f;
     if(x< -hgt||x>w+hgt)return;
     const Y=y-lift(r,p),color=Snow.color(r.rider);
+    // Fade through a pass, including shared jumps and rails. Use screen
+    // distance so a rival up in the air remains visible above the player.
+    const dx=x-(w*.5+(s.x-follow)*radius),dy=Y-(base-lift(s,{r:radius,f:1}));
+    const separation=Math.hypot(dx/(size()*.97),dy/(size()*.83),p.z/9);
+    let visibility=clamp((separation-.21)*1.42,.055,1);
+    // Use a stable slot priority to soften overlapping silhouettes without
+    // making either board jitter sideways when the race order changes.
+    for(const other of s.rivals){
+      if(other.slot>=r.slot||other.finishTime||past)continue;
+      const dz=Math.abs(r.dist-other.dist);
+      if(dz>3.2||abs(r.x-other.x)>.2)continue;
+      const distance=Math.hypot((r.x-other.x)/.18,dz/3.2,(lift(other,p)-lift(r,p))/hgt);
+      visibility*=clamp(.12+distance, .12,1);
+    }
     c.save();
-    c.globalAlpha=clamp((p.z+4.6)*.6,0,1)*(1-(s.cut||0))*min(1,2-past);
+    c.globalAlpha=visibility*clamp((p.z+4.6)*.6,0,1)*(1-(s.cut||0))*min(1,2-past);
     cast(x,r.air||r.rail?y:Y,hgt,r.air,r.lean);
     if(!r.air && r.boost>0) {
       for(const k of [-1,1]){
@@ -643,26 +737,19 @@ function Mountain(canvas) {
       const g=cached?.g||sheet(244,244);
       g.clearRect(0,0,244,244);
       rivalModel(g,122,244*.78,244*209/360,r.rider,r.rider%Snow.boards.length,
-        {t:s.time,lean:r.lean,air:r.air,rail:r.rail,speed:r.speed,lip:takeoff(r),night:stage>=3});
+        {t:s.time,lean:r.lean,air:r.air,rail:r.rail,speed:r.speed,lip:takeoff(r),night:stage>=3&&stage!==7});
       poses.set(r.rider,{g,time:s.time});
     }
     const width=hgt*360/209;
     c.drawImage(poses.get(r.rider).g.canvas,x-width*.5,Y-width*.78,width,width);
-    if(r.stun){
-      const q=hgt*.47;
-      for(let i=0;i<5;i++){
-        const a=i*1.257+s.time*7,X=x+q*cos(a),Z=Y-hgt*.52+hgt*.5*sin(a);
-        line('#bd41ff',q*.115,X,Z,X-q*.18,Z-q*.16);
-        line(white,q*.045,X,Z,X+q*.12,Z-q*.28);
-      }
-    }
-    if(!past&&p.z<42&&grid<.68&&labels.length<4&&(!s.cut||s.cut<.15)){
+    if(visibility>.9&&!past&&p.z<42&&grid<.68&&labels.length<4&&(!s.cut||s.cut<.15)){
       const tag=clamp(hgt*.15,9,min(18,w*.035));
       let B=Y-hgt*1.1;
       // Stagger close nameplates so pack racing stays legible.
       for(let i=0;i<2;i++){
         if(labels.some(a=>abs(a.x-x)<tag*4.8&&abs(a.y-B)<tag*1.9))B-=tag*1.92;
       }
+      if(labels.some(a=>abs(a.x-x)<tag*4.8&&abs(a.y-B)<tag*1.9)){c.restore();return}
       labels.push({x,y:B});
       c.fillStyle='#091633';c.fillRect(x-tag*2.38,B-tag*1.49,tag*4.76,tag*1.47);
       c.fillStyle=color;c.fillRect(x-tag*2.38,B-tag*.12,tag*4.76,tag*.17);
@@ -744,7 +831,7 @@ function Mountain(canvas) {
     fx.before(s,w,h,x,y,ht);
     rider(c,x,y,ht,s.rider,s.board,{t:s.time,lean:s.vx*.6,air:s.air,rail:s.rail,tumble,cut,
       celebrate:s.won||s.solo?clamp((cut-.58)*2.7,0,1):0,
-      crash:min(1,s.crash*3),squash:s.squash*4,lip:takeoff(s),speed:s.speed,night:stage>=3});
+      crash:min(1,s.crash*3),squash:s.squash*4,lip:takeoff(s),speed:s.speed,night:stage>=3&&stage!==7});
     if(grid>.63&&!s.air){
       const tag=clamp(ht*.15,10,18),top=y-ht*1.1;
       c.save();c.translate(x,top);c.scale(tag,tag);
@@ -769,7 +856,7 @@ function Mountain(canvas) {
       const z=(rng(i*598)+s.dist*.006)%1;
       const X=(rng(i)*1.5-.75)*(1+z*z)+.5;
       const Y=(rng(i*516)-.38)*(1+z*z)+.45;
-      line(stage===1?'#ffb1d6':'#ffffffc7',h*.0036*z+.35,X*w,Y*h,
+      line(stage===1?'#ffb1d6':stage>=5&&i%2?pal[5]:'#ffffffc7',h*.0036*z+.35,X*w,Y*h,
         X*w+z*(X-.5)*w*(.012+.058*dive),Y*h+z*(Y-.36)*h*(.023+.078*dive));
     }
   }

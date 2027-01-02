@@ -383,3 +383,92 @@ h4{color:var(--sky);font-size:1.55em}
   .guide{font-size:3vh;gap:.95vh}
   .field b{font-size:2vh}
 }
+/* Story and quick race share the same two columns of course cards. */
+.rows{grid-template:repeat(5,1fr)/repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:1.1vh .78vw}
+.course{padding:0 .54em;gap:.42em;font-size:clamp(12px,min(1.36vw,2.45vh),19px);line-height:1.1;text-align:left}
+.course small{font-size:1.23em}
+.course svg{width:1em}
+.course:disabled::before{filter:grayscale(.43) brightness(.66)}
+.decks{grid-template-columns:repeat(4,1fr);gap:1vh .7vw}
+.decks .tile{height:min(15vh,10vw,120px)}
+.decks .tile span{font-size:min(1.15vw,2vh,15px)}
+.decks .tile>svg{width:1.3em;height:1.3em;padding:2px}
+.tabs button:disabled{color:var(--sky)}
+.pattern6{background:linear-gradient(133deg,#0f4170,#00ecb1,#3456df,#4cfef0)}
+.pattern7{background:repeating-linear-gradient(-51deg,#401435 0 7%,#ff6214 7% 10%,#ffb824 10% 12%)}
+.pattern8{background:repeating-radial-gradient(ellipse at 34% 0,#fff 0 5%,#66c6ff 6% 14%)}
+.pattern9{background:radial-gradient(#ffb039 18%,transparent 22%) 0 0/14% 54%,#6b1837}
+.pattern10{background:repeating-linear-gradient(144deg,#e493ff,#622bd6 15%,#d1ffff 19%,#3254f9 21%)}
+body[data-page=scene] main::after{display:none}
+.novel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;isolation:isolate;overflow:hidden}
+.still,.novel::after{position:absolute;inset:0;z-index:-1}
+.still{background-image:url(art/lastlift.webp);background-size:200.5% 201%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);left:50%;translate:-50% 0;top:min(0px,calc(39vh - 23vw))}
+.panel1{background-position:100% 0}
+.panel2{background-position:0 100%}
+.panel3{background-position:100% 100%}
+.novel::after{content:'';background:linear-gradient(144deg,#020c30af,transparent 35%),linear-gradient(transparent 36%,#03112a50 60%,#030b24e6 100%)}
+.scene-title{width:88%;margin-top:max(64px,10vh);font-size:clamp(15px,2.35vh,32px);text-shadow:0 2px 3px var(--ink)}
+.scene-title small{background:var(--ink);padding:.25em .8em;display:inline-block;transform:skew(-9deg);color:var(--gold);letter-spacing:.045em}
+.scene-title h2{margin-top:.08em;font-size:clamp(27px,min(5vw,7.4vh),96px)}
+.novel article{width:min(88vw,1120px,154vh);display:grid;grid-template-columns:auto 1fr;gap:.6em 1.4em;align-items:center;background:linear-gradient(112deg,#071638f7,#081333e8);border:1px solid #9eb5e3;border-top:.22em solid var(--accent);border-radius:10px;margin-bottom:max(5vh,env(safe-area-inset-bottom));padding:1em 1.4em .83em;font-size:clamp(16px,2.6vh,28px);box-shadow:0 .8em 2em #04041975}
+.novel .face{width:min(22vh,16vw);border:.13em solid white;transform:skew(-6deg);grid-row:1/3;box-shadow:.23em .23em 0 var(--accent)}
+.speech{min-height:5em}
+.speech h3{font-size:1.4em;color:var(--gold);margin-bottom:.23em}
+.speech p{line-height:1.37;font-weight:600}
+.novel footer{display:flex;align-items:center;gap:.65em}
+.steps{display:flex;gap:.27em;margin-right:auto}
+.steps i{display:block;transform:skew(-14deg);background:#425074;width:1.1em;height:.28em}
+.steps i.lit{background:var(--sky)}
+.novel footer button{display:flex;gap:.48em;align-items:center;justify-content:center;font-size:.72em;background:#172749;padding:.65em 1em;border-radius:.36em;border:1px solid #647599}
+.novel footer button:first-child{padding:.65em}
+.novel footer button:disabled{opacity:.32}
+.novel footer .primary{background:var(--gold);color:var(--ink);min-width:8em;border-color:#fffb91}
+@media (max-aspect-ratio:1/1){
+  .rows{gap:.76vh 2vw}
+  .course{height:5.6vh;font-size:clamp(10px,min(3.1vw,1.94vh),17px)}
+  .decks .tile{height:min(8.7vh,17vw)}
+  .decks .tile span{font-size:min(2.4vw,1.56vh)}
+  .decks .tile>svg{font-size:11px}
+  .scene-title{margin-top:max(64px,10vh)}
+  .still{width:max(120vw,91vh);height:max(67.5vw,51.2vh);top:20%;mask-image:linear-gradient(transparent,black 16%,black 84%,transparent)}
+  .novel article{width:91%;font-size:clamp(14px,3.73vw,24px);padding:1em;gap:.8em;margin-bottom:5vh}
+  .novel .face{grid-row:1;width:20vw;align-self:start}
+  .speech{min-height:8.25em}
+  .novel footer{grid-column:1/3;font-size:1.03em;gap:.45em}
+  .novel footer button{padding:.8em .68em}
+  .steps i{width:1.5vw}
+  .novel footer .primary{min-width:6.8em}
+  .novel::after{background:linear-gradient(#06132ce8 5%,transparent 28%,transparent 52%,#03122cdf 72%)}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .course{font-size:min(1.83vw,3vh)}
+  .scene-title{margin-top:13.6vh;font-size:3.5vh}
+  .scene-title h2{font-size:6.2vh}
+  .novel article{font-size:clamp(12px,3.53vh,18px);gap:.25em 1.1em;margin-bottom:3vh;padding:.7em .9em}
+  .novel .face{width:24vh}
+  .novel footer{font-size:1.14em}
+  .speech{min-height:4.6em}
+  .speech h3{font-size:1.16em}
+  .decks .tile span{font-size:2.52vh}
+  .decks .tile>svg{font-size:2.7vh}
+}
+/* Keep chapter titles clear of faces and give the caption a stable height. */
+@media(min-aspect-ratio:1/1){
+  .scene-title{margin-top:max(54px,8.4vh)}
+  .scene-title h2{font-size:min(4.3vw,6.2vh)}
+  .panel2+.scene-title{text-align:right}
+  .speech{min-height:6em}
+}
+@media(max-aspect-ratio:1/1){
+  .scene-title small{font-size:min(3.25vw,1.72vh)}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .scene-title{margin-top:max(42px,12.2vh)}
+  .scene-title h2{font-size:5.5vh}
+  .speech{min-height:5em}
+  .decks .tile span{font-size:2.2vh}
+}
+@media(prefers-reduced-motion:no-preference){
+  .novel .face,.speech{animation:line-in .16s ease-out}
+  @keyframes line-in{from{opacity:.32;translate:-.5em 0}}
+}
