@@ -94,8 +94,8 @@
   }
   function help(){
     const hints=[
-      [touch?'◀ &nbsp; ▶':'← &nbsp; →','Steer','You accelerate automatically. Aim for blue ramps and orange speed pads.'],
-      [touch?'Flip':'Space','Jump & flip','Tap to jump. Hold on a blue ramp for a quad backflip!'],
+      [touch?'◀ &nbsp; ▶':'← &nbsp; →','Steer','You accelerate automatically. Look for blue arrows on snow jumps and orange speed pads.'],
+      [touch?'Flip':'Space','Jump & flip','Tap to jump. Hold on a snow ramp for a quad backflip!'],
       [touch?'Front / Spin':'↑ &nbsp; ↓','Mix tricks','Up flips forward, down spins. Steer as you start a trick for a cork, rodeo or misty.'],
       ['★','Land to boost','Hold to chain safely. A new tap starts a trick, even if it’s too late to land.'],
       ['〰','Grind','Ride onto a pink rail. Grind to the end or jump off into a trick. Dodge red barriers.']
@@ -142,7 +142,7 @@
       stats.slice(solo?0:1).map(([k,v])=>'<div>'+k+' <b>'+v+'</b></div>').join('')+
       '</div></div><div class="detail">'+(earned?'<div class="rival">'+portrait(n)+'<div><small>Unlocked</small><h3>'+riders[n][0]+'</h3></div></div>'+
       '<div class="reward">'+icon('bolt')+boards[n][0]+' board</div>':'<h3>'+ (win?'1st place':solo?'Solo run':riders[field[0].rider][0]+' wins')+'</h3><p>'+
-      (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat all three rivals!':'Hold '+(touch?'Flip':'Space')+' on blue ramps to chain tricks for speed.')+'</p>')+
+      (solo?'Best time &nbsp; '+time(save.best[level].time):win?'You beat all three rivals!':'Hold '+(touch?'Flip':'Space')+' on snow ramps to chain tricks for speed.')+'</p>')+
       label(next?'Next race':'Race again',next?'race':'retry',next?'next':'restart','primary')+
       '<div class="pair"><button data-do="career">Career</button><button data-do="locker">Gear</button></div></div></div></section>');
   }
@@ -244,7 +244,7 @@
     if(flash && race.time>flash){burst.innerHTML='';flash=''}
     let guide='';
     if(!touch)guide='<b>← →</b> Steer &nbsp; <b>Space</b> Flip &nbsp; <b>↑</b> Front &nbsp; <b>↓</b> Spin';
-    if(race.time<2.75 && level===0)guide='Hold <b>'+(touch?'Flip':'Space')+'</b> on the blue ramp!';
+    if(race.time<2.75 && level===0)guide='Hold <b>'+(touch?'Flip':'Space')+'</b> on the snow ramp!';
     if(race.rail)guide='<b>Grind!</b> '+Math.round(race.dist-race.rail.d)+' m &nbsp; • &nbsp; Jump for a rail pop';
     if(tip!==guide){coach.innerHTML=guide;tip=guide}
     const move=a&&(a.trick?.key||a.moves.at(-1));

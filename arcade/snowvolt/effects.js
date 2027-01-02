@@ -55,8 +55,8 @@ function AnimeEffects(c) {
       const off=(random(i+235)+t*(hit?1.1:1.92))%1;
       const start=.44-intensity*(.1+random(i+48)*.139)+off*.48;
       const end=start+.12+random(i)*.51;
-      const k=(i%5?.002:.013)*intensity;
-      c.globalAlpha=(.18+random(i+18)*.7)*intensity;
+      const k=(i%5?.0013:.006)*intensity;
+      c.globalAlpha=(.14+random(i+18)*.62)*intensity;
       poly(i%5===0?ink:i%3?'white':accent,dx*start,dy*start,
         dx*end+dy*k,dy*end-dx*k,dx*end-dy*k,dy*end+dx*k);
     }
@@ -72,12 +72,12 @@ function AnimeEffects(c) {
     const a=turn*u;
     for(let i=0;i<2;i++){
       const p=a+i*PI;
-      arc(colors[1],.875,p,2.48,.17);
-      arc(colors[0],.848,p+.21,2.34,.122);
-      arc('#fff',.829,p+.26,2.1,.058);
+      arc(colors[1]+'bf',.875,p,2.48,.102);
+      arc(colors[0],.848,p+.21,2.34,.071);
+      arc('#fff',.829,p+.26,2.1,.037);
       arc(colors[0],.943,p-.62,1.9,.025);
       arc('white',.678,p+.5,2.06,.026);
-      star(.807*cos(p+2.15),.807*sin(p+2.15),.10,'white');
+      star(.807*cos(p+2.15),.807*sin(p+2.15),.069,'white');
     }
     for(let i=0;i<17;i++){
       const p=a*.42+random(i)*turn,r=.91+random(i+4)*.3;
@@ -88,17 +88,20 @@ function AnimeEffects(c) {
   function wings(){
     // Two banks of swept, articulated lightning feathers for big combos.
     c.save();c.translate(x,y-unit*.46);
-    const scale=min(unit,w*.224)*clamp((age+.02)*7)*clamp((1.64-age)*2);
+    const scale=min(unit*.93,w*.224)*clamp((age+.02)*7)*clamp((1.64-age)*2);
     c.scale(scale,scale);
     for(const side of [-1,1]){
       c.save();c.scale(side,1);
       c.rotate(.085*sin(age*7)-.036);
+      const light=c.createLinearGradient(0,0,2,0);
+      light.addColorStop(0,'#e4fcff');light.addColorStop(.34,'#49f5ffc4');light.addColorStop(1,'#117dfc00');
       for(let i=5;i>=0;i--){
         const l=2.12-i*.227,tip=-.94+i*.273+.12*sin(age*9-i*.64);
         const mid=l*.64,edge=tip*.72+.15;
-        poly('#005aff',.08,0,mid,edge-.24,l,tip,mid+.17,edge+.08,mid+.32,edge+.04,.14,.32);
-        poly('#00edff',.08,0,mid,edge-.224,l,tip,mid,edge+.066,.15,.29);
-        poly('#fff',.08,0,mid,edge-.18,l,tip,mid,edge-.03,.17,.21);
+        poly('#1171e082',.08,0,mid,edge-.24,l,tip,mid+.17,edge+.08,mid+.32,edge+.04,.14,.32);
+        poly(light,.08,0,mid,edge-.224,l,tip,mid,edge+.066,.15,.29);
+        poly('#ffffffea',.08,0,mid,edge-.18,l,tip,mid,edge-.116,.17,.16);
+        bolt(mid,edge-.127,l,tip,i+Math.floor(age*7),.008,'#6ffcff');
         if(i<3)star(l,tip,.058,'#fff');
       }
       c.restore();
@@ -110,8 +113,8 @@ function AnimeEffects(c) {
     c.save();c.translate(x,y-(hit?.4:0)*unit);c.globalAlpha=a;
     c.scale(unit,unit);
     if(hit){
-      // Jagged red and yellow double outline behind the tumbling rider.
-      for(const [r,color] of [[1.3,ink],[1.23,'#ff3027'],[1.07,'#ffdc00'],[.81,'#fff']]){
+      // Layer the impact flash under the rider and the fracture lines.
+      for(const [r,color] of [[1.27,'#bf112080'],[1.16,'#ff3d2788'],[.92,'#ffe6dacc'],[.66,'#fff']]){
         c.beginPath();
         for(let i=0;i<44;i++){
           const angle=i*turn/44,size=(.72+u*.63)*r*(i%2?.42:.77+random(i)*.69);

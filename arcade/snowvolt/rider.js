@@ -1,54 +1,64 @@
-// Small orthographic 3D renderer for the riders. A depth buffer keeps board grabs,
-// clothing, hair and crossed limbs in order through multi-axis rotations.
-function makeRider(size=360) {
+// Articulated riders in board-local metres. +X follows the nose, +Y points
+// away from the snow, +Z points out of the rider's back before twisting.
+function makeRider(size=540) {
   const canvas=document.createElement('canvas'),scaleFactor=size/360;
   canvas.width=canvas.height=size;
-  const ctx=canvas.getContext('2d');
-  const image=ctx.createImageData(size,size);
+  const ctx=canvas.getContext('2d'),image=ctx.createImageData(size,size);
   const pixels=new Uint32Array(image.data.buffer),depth=new Float32Array(size*size);
-  const {sin,cos,min,max,floor,ceil,PI}=Math,turn=2*PI;
+  const {sin,cos,min,max,abs,floor,ceil,PI,sqrt}=Math,turn=2*PI;
   const add=(p,q)=>[p[0]+q[0],p[1]+q[1],p[2]+q[2]];
   const scale=(p,k)=>[p[0]*k,p[1]*k,p[2]*k];
-  const mix=(a,b,u)=>add(scale(a,1-u),scale(b,u));
+  const mix=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
   const cross=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d];
   const unit=p=>scale(p,1/(Math.hypot(...p)||1));
   const yaw=([x,y,z],a)=>[x*cos(a)+z*sin(a),y,z*cos(a)-x*sin(a)];
   const pitch=([x,y,z],a)=>[x,y*cos(a)-z*sin(a),z*cos(a)+y*sin(a)];
   const roll=([x,y,z],a)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),z];
-  const ink=0x0a1230,white=0xf8ffff,pants=0x242e56;
-  function rgb(c,k) {
-    const b=min(255,(c&255)*k+(k<1?15:0));
-    return 0xff000000|(b<<16)|(min(255,((c>>8)&255)*k)<<8)|min(255,(c>>16)*k);
+  const ink=0x0c1326,white=0xf4f7ff,metal=0x8298ad;
+  const colors=Snow.riders.map(row=>row.slice(1).map(c=>parseInt(c.slice(1),16)));
+  const bases=Snow.boards.map(b=>parseInt(b[2].slice(1),16));
+  const pants=[0x22293f,0x53344f,0x152730,0x292433,0x24213e,0x191b29];
+  let project,night;
+  function shade(color,k,rim) {
+    // Amber key, cool skylight and a fine blue edge on backlit cloth.
+    const r=(color>>16)*k+rim*.74;
+    const g=((color>>8)&255)*(k*.96+.035)+rim;
+    const b=(color&255)*(k*.79+.2)+rim*1.3+max(0,1-k)*17;
+    return 0xff000000|(min(255,b)<<16)|(min(255,g)<<8)|min(255,r);
   }
   function triangle(a,b,c,color) {
     const x0=max(1,ceil(min(a[0],b[0],c[0]))),x1=min(size-2,floor(max(a[0],b[0],c[0])));
     const y0=max(1,ceil(min(a[1],b[1],c[1]))),y1=min(size-2,floor(max(a[1],b[1],c[1])));
-    const u=add(b,scale(a,-1)),v=add(c,scale(a,-1));
-    const normal=cross(u,v),det=normal[2];
-    if(Math.abs(det)<.001)return;
-    const light=(-normal[1]*.86-normal[0]*.42+normal[2]*.25)*Math.sign(det)/Math.hypot(...normal);
-    const rgba=rgb(color,light<-.47?.52:light<.13?.77:light<.65?1:1.23);
-    const dx=v[1]/det,ex=-u[1]/det;
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,det=ux*vy-uy*vx;
+    if(abs(det)<.001)return;
+    const inv=Math.sign(det)/sqrt(nx*nx+ny*ny+det*det);
+    const light=(-ny*.81-nx*.49+det*.28)*inv;
+    const k=light<-.36?.51:light<.16?.73+light*.18:.9+light*.31;
+    const rim=max(0,.42-inv*det)*(night?138:79)+max(0,light-.61)*36;
+    const rgba=shade(color,k*(night?.9:1),rim);
+    const dx=vy/det,ex=-uy/det;
     for(let y=y0;y<=y1;y++) {
-      let d=(x0-a[0])*dx-(y-a[1])*v[0]/det,e=(x0-a[0])*ex+(y-a[1])*u[0]/det;
+      let d=(x0-a[0])*dx-(y-a[1])*vx/det,e=(x0-a[0])*ex+(y-a[1])*ux/det;
       for(let x=x0,i=y*size+x0;x<=x1;x++,i++,d+=dx,e+=ex){
         if(d<-.0001||e<-.0001||d+e>1.0001)continue;
-        const z=a[2]+u[2]*d+v[2]*e;
+        const z=a[2]+uz*d+vz*e;
         if(z>depth[i]){pixels[i]=rgba;depth[i]=z}
       }
     }
   }
-  let project;
   function face(c,...pts) {
     const p=pts.map(project);
     for(let i=2;i<p.length;i++)triangle(p[0],p[i-1],p[i],c);
   }
-  // Extrude an arbitrary profile of rings along a local frame.
   function loft(point,rows,n=10) {
     let prev;
-    for(const [h,w,d,c] of rows){
+    for(const [h,w,d,c,offset=0] of rows){
       const row=[];
-      for(let i=0;i<n;i++)row.push(project(point(cos(i*turn/n)*w,h,sin(i*turn/n)*d)));
+      for(let i=0;i<n;i++){
+        const a=i*turn/n;
+        row.push(project(point(cos(a)*w,h,sin(a)*d+offset)));
+      }
       if(prev)for(let i=0,j=n-1;i<n;j=i++){
         triangle(prev[j],row[j],row[i],c);
         triangle(prev[j],row[i],prev[i],c);
@@ -57,119 +67,163 @@ function makeRider(size=360) {
     }
   }
   function oval(p,w,h,d,c,rot=0){
-    loft((x,y,z)=>add(p,yaw([x,y,z],rot)),[[-h,0,0],[-h*.55,.88*w,.88*d,c],[.18*h,w,d,c],[.75*h,.79*w,.79*d,c],[h,0,0,c]]);
+    loft((x,y,z)=>add(p,yaw([x,y,z],rot)),[[-h,0,0],[-h*.72,.72*w,.72*d,c],[-h*.32,.96*w,.96*d,c],[.21*h,w,d,c],[.68*h,.75*w,.75*d,c],[h,0,0,c]]);
   }
-  function pipe(a,b,w,v,c,n=8){
+  function sleeve(a,b,rows,n=10){
     const axis=unit(add(b,scale(a,-1)));
-    const x=unit(cross(axis,Math.abs(axis[2])<.85?[0,0,1]:[1,0,0])),z=cross(axis,x);
-    loft((i,t,j)=>add(mix(a,b,t),add(scale(x,i),scale(z,j))),[[0,0,0],[0,w,w,c],[1,v,v,c],[1,0,0,c]],n);
+    const x=unit(cross(axis,abs(axis[2])<.85?[0,0,1]:[1,0,0])),z=cross(axis,x);
+    loft((i,t,j)=>add(mix(a,b,t),add(scale(x,i),scale(z,j))),rows,n);
   }
-  function board(c) {
-    const shape=[[-1.09,.08,.145],[-1.04,.17,.105],[-.89,.197,.036],[-.45,.169,.021],[.45,.169,.021],[.89,.197,.036],[1.04,.17,.105],[1.09,.08,.145]];
+  const pipe=(a,b,w,v,c,n=7)=>sleeve(a,b,[[0,0,0],[0,w,w,c],[1,v,v,c],[1,0,0,c]],n);
+  function board(c,deck) {
+    const shape=[[-.929,0,.096],[-.908,.087,.079],[-.854,.144,.05],[-.759,.16,.022],[-.466,.15,.014],
+      [0,.14,.02],[.466,.15,.014],[.759,.16,.022],[.854,.144,.05],[.908,.087,.079],[.929,0,.096]];
     for(let i=1;i<shape.length;i++){
       const [x,w,h]=shape[i-1],[X,W,H]=shape[i];
       for(const s of [-1,1]){
-        face(ink,[x,h,w*s],[X,H,W*s],[X,H-.055,W*s],[x,h-.055,w*s]);
-        face(i===3||i===5?ink:c,[x,h,0],[X,H,0],[X,H,W*s],[x,h,w*s]);
-        face(c,[x,h-.055,0],[X,H-.055,0],[X,H-.055,W*s],[x,h-.055,w*s]);
+        face(ink,[x,h,w*s],[X,H,W*s],[X,H-.025,W*s],[x,h-.025,w*s]);
+        face(metal,[x,h-.024,w*s],[X,H-.024,W*s],[X,H-.031,W*s],[x,h-.031,w*s]);
+        face((i===4||i===7)?ink:c,[x,h,0],[X,H,0],[X,H,W*s],[x,h,w*s]);
+        face(i===2||i===9?white:c,[x,h-.031,0],[X,H-.031,0],[X,H-.031,W*s],[x,h-.031,w*s]);
       }
     }
-    for(let i=-3;i<=3;i++){
-      let x=i*.2;
-      face(ink,[x-.11,-.05,-.16],[x+.01,-.05,-.16],[x+.11,-.05,.16],[x-.01,-.05,.16]);
+    for(let i=-4;i<=4;i++){
+      const x=i*.144,j=(deck+i)%3;
+      face(j===1?white:ink,[x-.102,-.019,-.14],[x-.03,-.019,-.14],[x+.104,-.019,.14],[x+.069,-.019,.14]);
     }
-    face(c,[-.43,.026,0],[.14,.026,-.155],[.02,.026,-.01],[.42,.026,0],[-.12,.026,.15],[0,.026,.01]);
+    for(const s of [-1,1])for(let i=0;i<4;i++){
+      const x=s*(.54+i*.06);
+      face(i===0?white:c,[x,.024,-.15],[x+.037,.024,-.15],[x-.069,.024,.15],[x-.085,.024,.15]);
+    }
+    face(ink,[-.235,.025,.108],[.026,.025,-.121],[-.014,.025,.056],[.23,.025,-.09]);
   }
   return function draw(out,x,y,height,id,deck,pose){
-    const [shell,trim,hair,skin]=Snow.riders[id].slice(1).map(c=>parseInt(c.slice(1),16));
-    const base=parseInt(Snow.boards[deck][2].slice(1),16);
-    const {t,lean,air,rail,crash=0,squash=0}=pose;
+    const [shell,trim,hair,skin]=colors[id],base=bases[deck],pant=pants[id];
+    const {t,lean,air,rail,crash=0,squash=0,lip=0,speed=35}=pose;
+    night=pose.night;
     const j=air?.trick;
-    const phase=j?j.t/j.len:0,angle=turn*(phase-.035*sin(turn*phase));
+    const phase=j?j.t/j.len:0,angle=turn*(phase-.055*sin(turn*phase));
     const tuck=j?sin(PI*phase):0,side=j?.dir||1;
     const twist=j?({spin:1,cork:2,misty:1,rodeo:1}[j.key]||0)*angle*side:0;
     const flip=j?({front:-1,back:1,cork:-1,rodeo:1,misty:-1}[j.key]||0)*angle:0;
-    const bank=(air?.t||0)>0?sin(PI*air.t/air.duration):0;
-    const slope=-.06-lean*.12;
-    const rot=rail?.14:1.06-lean*.46-.42*bank;
-    const balance=sin(t*5)*.032;
-    const knee=.67+.022*sin(t*9)-.09*Math.abs(lean)-.15*tuck-.16*squash;
-    const hip=[-.08,knee,.09];
-    const bodyYaw=-.49+lean*.22;
-    const body=(x,y,z)=>add(hip,roll(pitch(yaw([x,y,z],bodyYaw),-.35-.25*tuck),-.14-.39*lean+balance));
-    const head=body(.035,.773,-.017);
-    const hat=(x,y,z)=>add(head,yaw([x,y,z],-rot-.16+lean*.21));
+    const bank=air?sin(PI*air.t/air.duration):0;
+    const rot=rail?.09:.91-lean*.47-.46*bank+.065*sin(t*3.7+id);
+    const weight=abs(lean),pace=min(1,speed/45);
+    const load=.11*weight+.17*tuck+.16*squash+.05*lip+.062*pace;
+    const style=cos(id*2.44),balance=sin(t*3.2+id)*.053;
+    const hip=[-.146+lean*.074,.726+style*.016+.019*sin(t*8.5+id)-load,.082+.075*lean];
+    const bodyYaw=-.155+style*.16+lean*.22-.28*bank;
+    const body=(x,y,z)=>add(hip,roll(pitch(yaw([x,y,z],bodyYaw),-.215-.23*tuck-.12*weight),-.377-.29*pace-.34*lean+balance));
+    const head=body(.033,.741,-.089);
+    const gaze=-rot-1.115+.27*lean+.22*bank+balance;
+    const hat=(x,y,z)=>add(head,yaw(pitch([x,y,z],-.045),gaze));
     project=p=>{
-      let q=add(p,[0,-.76,0]);
-      q=yaw(roll(q,rail?0:slope),rot+twist);
-      q=roll(pitch(q,flip+.17*bank),lean*.08+(j?.key==="misty"?-.94:.37)*tuck*side+crash*1.5);
-      q=pitch(q,.24);
+      let q=add(p,[0,-.78,0]);
+      q=yaw(pitch(q,lean*.24),rot+twist);
+      q=roll(pitch(q,flip+.15*bank+.27*lip),lean*.095+(j?.key==="misty"?-.94:.37)*tuck*side+crash*1.54);
+      q=pitch(q,.315);
       return [size/2+q[0]*133*scaleFactor,size/2-q[1]*133*scaleFactor,q[2]*133*scaleFactor];
     };
     depth.fill(-999);pixels.fill(0);
-    board(base);
+    board(base,deck);
     for(const s of [-1,1]){
-      const ankle=[s*.387,.19,0],k=[s*.412,knee*.58+.127,-.208-.085*tuck];
-      const thigh=add(hip,[s*.135,0,0]);
-      pipe(thigh,k,.181,.147,pants);
-      oval(k,.158,.135,.15,pants);
-      pipe(k,ankle,.145,.164,pants);
-      pipe(mix(ankle,k,.17),mix(ankle,k,.32),.172,.165,shell);
-      oval([ankle[0],.122,-.036],.125,.122,.206,ink,-s*.21);
-      pipe([ankle[0],.16,.126],[ankle[0],.135,-.151],.085,.084,white);
-      pipe([ankle[0],.19,.12],[ankle[0],.169,-.14],.058,.06,ink);
+      const a=[s*.335,.13,.007],k=[s*(.34+.074*load)+.114,.451-.31*load,-.18-.25*load-.044*s];
+      const thigh=add(hip,[s*.106,.002,0]);
+      sleeve(thigh,k,[[-.1,0,0],[0,.129,.131,pant],[.24,.137,.134,pant],[.63,.12,.103,pant],
+        [.79,.127,.108,pant],[.97,.106,.108,pant],[1.08,.078,.08,pant],[1.12,0,0,pant]]);
+      sleeve(k,a,[[-.19,0,0],[-.09,.106,.099,pant],[.02,.12,.117,pant],[.12,.115,.109,pant],
+        [.23,.127,.121,pant],[.26,.117,.116,ink],[.56,.112,.108,pant],[.68,.119,.119,pant],
+        [.71,.108,.11,pant],[.81,.122,.112,pant],[.89,.117,.11,ink],[.95,0,0,ink]]);
+      const pocket=mix(thigh,k,.55);
+      const seam=add(pocket,[s*.114,0,.036]);
+      pipe(add(seam,[0,-.055,-.04]),add(seam,[0,.069,.041]),.035,.044,ink);
+      pipe(add(seam,[s*.029,.057,.009]),add(seam,[s*.03,.057,.058]),.008,.008,shell);
+      const boot=(x,y,z)=>add([a[0],0,0],yaw([x,y,z],-s*.29));
+      loft(boot,[[.023,0,0],[.026,.108,.166,ink,-.014],[.05,.107,.167,white,-.014],[.072,.103,.163,ink,-.014],
+        [.118,.092,.144,ink,-.02],[.157,.093,.111,ink],[.202,.092,.105,metal],[.216,0,0,ink]]);
+      for(const z of [-.096,.015])pipe(boot(-.095,.068,z),boot(.095,.068,z),.044,.04,ink);
+      loft(boot,[[.045,.099,.037,ink,.111],[.096,.106,.046,base,.111],[.178,.088,.038,ink,.11],
+        [.219,.068,.026,trim,.112],[.238,0,0,ink,.112]],8);
     }
-    loft(body,[[-.11,0,0],[-.105,.26,.204,ink],[-.06,.29,.223,ink],[.021,.29,.226,shell],
-      [.071,.278,.224,white],[.21,.26,.203,shell],[.44,.288,.202,shell],[.52,.242,.169,ink],[.53,0,0,shell]],12);
-    // Jagged bolt patch across the back of the jacket.
-    face(trim,body(.08,.426,.21),body(-.13,.226,.23),body(.028,.226,.23));
-    face(trim,body(-.025,.277,.23),body(.119,.277,.219),body(-.08,.102,.243));
-    oval(body(0,.54,.072),.31,.147,.269,trim,bodyYaw);
-    oval(body(0,.595,.032),.237,.118,.215,ink);
+    // Tailored shell with folded waist, vent, shoulder yoke and a raised hood.
+    loft(body,[[-.127,0,0],[-.111,.223,.159,ink],[-.084,.239,.167,ink],[-.018,.255,.166,shell],
+      [.002,.249,.166,shell],[.022,.235,.155,shell],[.055,.245,.165,shell],[.128,.206,.148,shell],
+      [.242,.186,.145,shell],[.35,.211,.153,shell],[.462,.247,.16,shell],[.513,.248,.145,shell],
+      [.549,.212,.122,ink],[.587,.104,.094,ink],[.594,0,0,ink]],16);
     for(const s of [-1,1]){
-      const arm=body(s*.24,.437,0),elbow=body(s*.484,.257+s*lean*.148,-.035);
-      const reach=body(s*.72,.193+s*lean*.23+.07*sin(t*6+s)+.16*bank,-.181);
-      const hand=mix(reach,[s*.679,.081,-.158],s===side?tuck:0);
-      oval(arm,.145,.142,.144,shell);
-      pipe(arm,elbow,.141,.108,shell);
-      pipe(mix(arm,elbow,.44),mix(arm,elbow,.64),.137,.13,white);
-      oval(elbow,.116,.114,.116,shell);
-      pipe(elbow,hand,.119,.083,shell);
-      pipe(mix(elbow,hand,.63),mix(elbow,hand,.87),.106,.095,ink);
-      oval(hand,.094,.107,.106,ink);
-      oval(add(hand,[.025*s,.034,.038]),.069,.068,.083,trim);
+      face(ink,body(s*.218,-.076,.092),body(s*.226,.056,.074),body(s*.174,.32,.077),body(s*.152,.011,.134));
+      face(white,body(s*.158,.17,.09),body(s*.17,.31,.099),body(s*.211,.411,.081));
+      face(ink,body(s*.185,.47,.123),body(s*.19,.502,.109),body(0,.41,.163),body(0,.375,.165));
+      pipe(body(s*.011,-.087,-.17),body(s*.011,.48,-.163),.007,.007,ink,4);
     }
-    // Scarf trails in the direction of travel.
-    let prev=body(-.11,.56,.26);
-    for(let i=1;i<=7;i++){
-      const q=i/7,tip=body(-.11-q*(.55+lean*.5),.56+q*(.094+.108*sin(t*12-q*5)),.26+.415*q);
-      face(trim,prev,tip,add(tip,[0,-.097,0]),add(prev,[0,-.097,0]));
-      prev=tip;
+    face(white,body(.096,.35,.166),body(-.081,.192,.155),body(.021,.196,.16));
+    face(white,body(-.009,.23,.162),body(.071,.239,.162),body(-.092,.072,.161));
+    for(let i=0;i<3;i++)pipe(body(-.112+.012*i,-.045,.162),body(.093+.015*i,-.045+.011*i,.17),.004,.004,i===0?ink:trim,4);
+    loft(body,[[.386,0,0,ink,.145],[.45,.153,.086,trim,.137],[.521,.198,.137,trim,.104],
+      [.58,.178,.153,trim,.064],[.593,.154,.149,ink,.065],[.554,0,0,ink,.08]],14);
+    loft(body,[[.52,.123,.131],[.58,.142,.134,trim],[.649,.125,.117,ink],[.68,0,0,ink]]);
+    for(const s of [-1,1]){
+      const shoulder=body(s*.217,.471,0);
+      const elbow=body(s*.455,.221+s*lean*.2+.209*s+.065*bank,.051-s*.102);
+      const reach=body(s*.687,.105+s*lean*.22+.085*sin(t*5+s+id)+.27*bank+.311*s+.13*style,-.014-s*.11);
+      const hand=mix(reach,[s*.589,.035,-.146],s===side?tuck:0);
+      const arm=mix(elbow,mix(shoulder,hand,.55),s===side?tuck*.92:0);
+      sleeve(shoulder,arm,[[-.22,0,0],[-.13,.082,.082,shell],[.13,.108,.105,shell],[.3,.096,.099,shell],
+        [.4,.101,.097,shell],[.47,.099,.096,white],[.52,.095,.093,ink],[.73,.091,.087,shell],
+        [.89,.098,.092,shell],[1.05,.084,.087,shell],[1.1,0,0,shell]]);
+      sleeve(arm,hand,[[-.13,0,0],[0,.087,.088,shell],[.29,.089,.087,shell],[.53,.077,.081,shell],[.62,.082,.085,shell],
+        [.67,.075,.079,shell],[.7,.078,.08,trim],[.79,.072,.072,ink],[.9,.067,.07,ink],[1,0,0,ink]]);
+      oval(arm,.088,.086,.088,shell);
+      const glove=add(hand,scale(unit(add(hand,scale(arm,-1))),.074));
+      sleeve(mix(arm,hand,.8),glove,[[0,.061,.065],[.5,.067,.071,ink],[.85,.055,.064,ink],[1.21,.04,.052,ink],[1.32,0,0,ink]],8);
+      oval(add(hand,[.018*s,.031,-.045]),.032,.029,.05,ink);
+      pipe(add(hand,[0,.026,.055]),add(glove,[0,.016,.053]),.019,.014,trim);
     }
-    oval(head,.207,.222,.203,id===5?ink:skin);
+    // Twin cloth tails carry the apparent wind and turn out of the carve.
+    const flow=(u,r)=>add(body(0,.56,.184),[
+      -u*(.28+.26*lean+.15*r+.042*sin(u*6+t*9)),
+      u*(.093+.069*sin(t*12-u*7+r*1.8)),
+      u*min(.69,.21+speed*.009)]);
+    if(id===0||id===2||id===5)for(const r of [0,1])for(let i=0;i<9;i++){
+      const u=i/9*(1-r*.26),a=flow(u,r),b=flow(u+(1-r*.26)/9,r);
+      const edge=q=>add(q,[.017,-.049-.014*cos(t*9-u*4),.022]);
+      face(i===7?white:trim,a,b,edge(b),edge(a));
+    }
+    loft(hat,[[-.155,0,0],[-.126,.067,.082,id===5?ink:skin,-.032],[-.04,.104,.117,id===5?ink:skin,-.016],
+      [.075,.107,.115,skin],[.119,0,0,skin]],12);
     const cap=id===1?white:id===5?ink:hair;
-    oval(hat(0,.065,.03),.237,.218,.236,cap);
-    for(let i=0;i<11;i++){
-      const p=i*.48-.7,dx=cos(p)*.184,dz=sin(p)*.169;
-      pipe(hat(dx,.122,dz),hat(dx*1.34-.073,-.127+.043*sin(i*12+t*4),dz*1.33+.096),.08,.004,hair,5);
+    loft(hat,[[-.077,.115,.105,hair,.049],[.005,.142,.139,cap,.019],[.096,.133,.131,cap,.016],
+      [.144,.106,.109,cap,.016],[.172,.062,.073,cap,.019],[.18,0,0,cap]],14);
+    // Locks taper independently over the goggle strap, beanie and collar.
+    for(let i=0;i<17;i++){
+      const a=i*.343-1.03,dx=cos(a)*.105,dz=sin(a)*.109;
+      const length=.079+.083*sin(i*17),fly=.048*sin(t*11+i);
+      const start=hat(dx,.096,dz),mid=hat(dx*1.28-.012,-.019,dz*1.29+.032);
+      const tip=hat(dx*1.54-.064+fly,-length,dz*1.52+.121+.075*sin(i*29));
+      pipe(start,mid,.032,.036,hair,5);pipe(mid,tip,.036,.001,hair,5);
+      if(id===1||id===4){
+        const q=hat(dx*1.72-.179+fly,-length-.108,dz*1.51+.409+.03*cos(t*10+i));
+        pipe(mid,q,.035,.005,hair,6);
+      }
     }
     for(const s of [-1,1]){
-      if(id===1)pipe(hat(s*.138,.185,0),hat(s*.19,.356,.026),.089,0,white,5);
-      if(id===4||id===1)pipe(hat(s*.165,.04,.09),hat(s*.323,-.231,.49+.067*sin(t*8+s)),.082,.036,hair);
-      if(id===3)for(let i=0;i<4;i++)pipe(hat(s*.122,.183,i*.05),hat(s*(.18+i*.02),.09,.23+i*.045),.058,.034,shell);
+      if(id===1)pipe(hat(s*.079,.122,0),hat(s*.113,.223,.012),.052,0,white,5);
+      if(id===3)for(let i=0;i<5;i++)pipe(hat(s*.044,.121,i*.024),hat(s*(.15+i*.009),.068,.121+i*.038),.031,.021,hair);
     }
-    loft(hat,[[.022,.251,.253],[.054,.254,.258,ink],[.107,.254,.256,trim],[.123,.247,.25,ink]]);
-    oval(hat(0,.011,-.149),.226,.112,.129,ink,-rot);
-    oval(hat(0,.021,-.174),.208,.085,.122,id===0?0xff6b11:trim,-rot);
-    pipe(hat(-.11,.059,-.275),hat(.05,.062,-.302),.009,.014,white);
-    // Ink contour and depth creases.
+    loft(hat,[[.025,.152,.157],[.033,.154,.159,ink],[.066,.155,.16,trim],[.084,.153,.156,ink]],16);
+    oval(hat(0,.017,-.12),.143,.075,.073,ink,gaze);
+    oval(hat(0,.021,-.133),.135,.059,.069,id===0?0xff7821:trim,gaze);
+    oval(hat(0,.032,-.142),.131,.038,.066,id===0?0xffb423:metal,gaze);
+    pipe(hat(.07,.042,-.205),hat(.12,.034,-.169),.006,.007,white);
+    pipe(hat(-.074,.052,-.166),hat(.052,.047,-.19),.003,.007,white);
+    // Fine silhouette. Preserve the lighting on interior cloth folds.
     for(let i=size+1;i<depth.length-size-1;i++){
       if(depth[i]===-999)continue;
       const delta=depth[i]-min(depth[i+1],depth[i-1],depth[i+size],depth[i-size]);
-      if(delta>25*scaleFactor)pixels[i]=0xff2b1006;
+      if(delta>32*scaleFactor)pixels[i]=0xff27150d;
     }
     ctx.putImageData(image,0,0);
-    const w=height*360/210;
+    const w=height*360/209;
     out.drawImage(canvas,x-w/2,y-w*.78,w,w);
   };
 }

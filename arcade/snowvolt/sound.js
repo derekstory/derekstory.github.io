@@ -2,7 +2,7 @@ function AudioDeck() {
   let ctx,muted=false,track='',paused=false,unlocked=false;
   const sounds={};
   for(const name of ['day','night','rush','rail','carve']){
-    const a=sounds[name]=new Audio('sound/'+name+'.mp3');
+    const a=sounds[name]=new Audio('sound/'+name+'.mp3?v=3');
     a.loop=name!=='rush';
     a.preload='auto';
   }
@@ -20,7 +20,7 @@ function AudioDeck() {
   }
   function mix(){
     for(const [name,a] of Object.entries(sounds)){
-      if(name===track)play(a,.52);
+      if(name===track)play(a,.66);
       else if(muted||paused||name==='day'||name==='night'||!track)a.pause();
     }
   }
@@ -38,12 +38,12 @@ function AudioDeck() {
   }
   function effect(name){
     switch(name){
-      case 'boost':sounds.rush.currentTime=0;play(sounds.rush,.65);chirp(600,1570,.43);break;
+      case 'boost':sounds.rush.currentTime=0;play(sounds.rush,.51);chirp(440,1160,.32,.035);break;
       case 'go':chirp(900,990,.45,.125,'triangle');break;
       case 'count':chirp(460,460,.26,.16,'triangle');break;
-      case 'jump':chirp(167,811,.31,.085,'triangle');break;
+      case 'jump':chirp(125,462,.23,.041,'triangle');break;
       case 'land':chirp(166,45,.24,.19);break;
-      case 'spin':chirp(450,1560,.18,.043);break;
+      case 'spin':chirp(360,970,.15,.027);break;
       case 'bump':chirp(1020,84,.11,.10,'triangle');chirp(160,49,.165,.17);break;
       case 'crash':chirp(173,31,.61,.118,'sawtooth');chirp(264,32,.38,.19);chirp(840,85,.18,.05,'triangle',.07);break;
       case 'win':chirp(265,1580,.6,.12,'triangle');chirp(1240,1240,.9,.08,'sine',.27);break;
@@ -56,7 +56,7 @@ function AudioDeck() {
     pause(v){paused=v;mix()},
     music(key){track=key;mix()},
     update(s){
-      play(sounds.carve,!s.air&&!s.rail?.65+.23*Math.abs(s.vx):0,.92+s.speed/120);
-      play(sounds.rail,s.rail?.61:0);
+      play(sounds.carve,!s.air&&!s.rail?.33+.18*Math.abs(s.vx)+s.speed*.002:0,.82+s.speed/93);
+      play(sounds.rail,s.rail?.49:0);
     }};
 }
